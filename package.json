@@ -26,7 +26,8 @@
     "lint:format": "oxfmt --check src",
     "lint": "npm run lint:js && npm run lint:format",
     "format": "oxfmt --write src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate-lookups": "node scripts/generate-lookups.ts && oxfmt --write src/lookups.ts"
   },
   "keywords": [
     "baseline",
@@ -52,12 +53,12 @@
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^5.0.2"
+    "vitest": "^5.0.2",
+    "web-features": "^3.48.0"
   },
   "dependencies": {
     "@ast-grep/napi": "^0.51.3",
-    "ignore": "^7.0.17",
-    "web-features": "^3.48.0"
+    "ignore": "^7.0.17"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"
