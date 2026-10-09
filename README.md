@@ -92,7 +92,7 @@ const target = detectBaselineTargetForSource(source);
 const year = detectBaselineYearForSource(source);
 ```
 
-These run without type information by default, so member usages like `arr.toSorted()` are not detected. If you already have a TypeScript program that contains the file (for example, inside a typed ESLint rule), pass it as `typescriptContext`:
+To use type information from an existing TypeScript program, pass it as `typescriptContext`:
 
 ```ts
 const features = detectFeaturesForSource(source, {
@@ -100,8 +100,6 @@ const features = detectFeaturesForSource(source, {
   typescriptContext: { ts, program, checker: program.getTypeChecker() },
 });
 ```
-
-The file is looked up in the program by `fileName`, so it must match the path the program uses.
 
 To look up a single feature's Baseline status or year:
 
@@ -124,8 +122,8 @@ Source files are discovered from the directory's `tsconfig.json` `rootDir` (fall
 
 | Export | Description |
 | --- | --- |
-| `detectFeatures(options?)` | Resolves to a `FeatureMap` (`Map<file, Set<Feature>>`) of features detected per file. Each `Feature` is `{ id, ranges }`, where `ranges` is a `Set` of `[start, end]` source offsets. |
-| `detectFeaturesForSource(source, options?)` | As `detectFeatures`, but for a single in-memory source. `options.fileName` (default `'<source>'`) keys the result and picks the language by extension. `options.typescriptContext` (`{ ts, program, checker }`) enables type information for a file in that program; without it, member usages like `arr.toSorted()` are not detected. |
+| `detectFeatures(options?)` | Resolves to a `FeatureMap` (`Map<file, Set<Feature>>`) of features detected per file. Each `Feature` is `{ id, ranges }`, where `ranges` is a `Set` of `[start, end]` source offsets. `options.typescriptContext` (`{ ts, program, checker }`) reuses an existing TypeScript program. |
+| `detectFeaturesForSource(source, options?)` | As `detectFeatures`, but for a single in-memory source. `options.fileName` (default `'<source>'`) keys the result and picks the language by extension. `options.typescriptContext` is as for `detectFeatures`. |
 | `detectBaselineTarget(options?)` | Resolves to a `BaselineTarget`, `{ status, reason }`, where `status` is the project's overall `BaselineStatus` (`'high'`, `'low'`, or `false`) and `reason` is the feature ID that determined it (`null` when `status` is `'high'`). |
 | `detectBaselineYear(options?)` | Resolves to the newest Baseline year the project targets, or `null`. |
 | `detectBaselineTargetForFeatures(features)` | As `detectBaselineTarget`, but computed from an already detected `FeatureMap` of features. |

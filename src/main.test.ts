@@ -186,9 +186,40 @@ describe('detectFeatures', () => {
       'used.js': [{ id: 'fetch', ranges: new Set([[0, 5]]) }],
     });
   });
+
+  it('uses the given typescriptContext instead of creating a program', async () => {
+    await writeProject(dir, {
+      'b.ts': 'export const v = Promise.withResolvers<number>();',
+    });
+    const program = ts.createProgram([path.join(dir, 'b.ts')], {
+      lib: ['lib.esnext.d.ts'],
+      noEmit: true,
+    });
+
+    const withTypes = await detectFeatures({
+      cwd: dir,
+      typescriptContext: { ts, program, checker: program.getTypeChecker() },
+    });
+    const withoutTypes = await detectFeatures({ cwd: dir });
+
+    expect(featureIds(withTypes, 'b.ts')).toContain('promise-withresolvers');
+    expect(featureIds(withoutTypes, 'b.ts')).not.toContain(
+      'promise-withresolvers',
+    );
+  });
 });
 
 describe('detectFeaturesForSource', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'baseline-detector-'));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
   it('detects features in an in-memory source', () => {
     const result = detectFeaturesForSource('x = a ?? b;');
     expect(byFile(result)).toEqual({
@@ -254,20 +285,8 @@ describe('detectFeaturesForSource', () => {
     const result = detectFeaturesForSource('x = 1;');
     expect(result.size).toBe(0);
   });
-});
 
-describe('detectFeaturesForSource with typescriptContext', () => {
-  let dir: string;
-
-  beforeEach(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), 'baseline-detector-'));
-  });
-
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it('detects member features using the given program', async () => {
+  it('detects member features using the given typescriptContext', async () => {
     const source = 'export const v = Promise.withResolvers<number>();';
     const fileName = path.join(dir, 'b.ts');
     await writeFile(fileName, source);
