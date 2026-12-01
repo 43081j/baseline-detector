@@ -2,7 +2,7 @@
 
 Detects the [Baseline](https://web.dev/baseline) target of a project based on its source code.
 
-`baseline-detector` statically analyses the JavaScript/TypeScript sources in a project, maps the web platform features it uses to their [`web-features`](https://github.com/web-platform-dx/web-features) Baseline status, and reports the overall Baseline target the project requires.
+`baseline-detector` statically analyses the JavaScript, TypeScript and CSS sources in a project, maps the web platform features it uses to their [`web-features`](https://github.com/web-platform-dx/web-features) Baseline status, and reports the overall Baseline target the project requires.
 
 ## Install
 
@@ -86,7 +86,7 @@ By default the project in the current working directory is analysed. Pass a `cwd
 await detectBaselineTarget({ cwd: '/path/to/project' });
 ```
 
-Source files are discovered from the directory's `tsconfig.json` `rootDir` (falling back to the `cwd`), respecting `.gitignore`.
+Source files are discovered from the directory's `tsconfig.json` `rootDir` (falling back to the `cwd`), respecting `.gitignore`. JavaScript, TypeScript (`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx`, `.tsx`) and CSS (`.css`) files are analysed, along with the `<script>` and `<style>` blocks of `.html`, `.vue` and `.svelte` files. Style blocks in a preprocessor language (e.g. `lang="scss"`) are skipped.
 
 ### API
 
