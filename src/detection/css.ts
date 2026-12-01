@@ -53,19 +53,19 @@ export const CSS_RULES = new Map<string, Rule>([
   ],
   [
     'types.length.container_query_length_units',
-    { kind: 'unit', regex: '^cq(w|h|i|b|min|max)$' },
+    { kind: 'unit', regex: '(?i)^cq(w|h|i|b|min|max)$' },
   ],
   [
     'types.length.viewport_percentage_units_dynamic',
-    { kind: 'unit', regex: '^dv(w|h|i|b|min|max)$' },
+    { kind: 'unit', regex: '(?i)^dv(w|h|i|b|min|max)$' },
   ],
   [
     'types.length.viewport_percentage_units_large',
-    { kind: 'unit', regex: '^lv(w|h|i|b|min|max)$' },
+    { kind: 'unit', regex: '(?i)^lv(w|h|i|b|min|max)$' },
   ],
   [
     'types.length.viewport_percentage_units_small',
-    { kind: 'unit', regex: '^sv(w|h|i|b|min|max)$' },
+    { kind: 'unit', regex: '(?i)^sv(w|h|i|b|min|max)$' },
   ],
 ]);
 

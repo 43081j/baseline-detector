@@ -267,6 +267,11 @@ const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['viewport-unit-variants', 'width-height'],
   },
   {
+    name: 'an uppercase dynamic viewport unit',
+    code: 'a { width: 1DVH; }',
+    expected: ['viewport-unit-variants', 'width-height'],
+  },
+  {
     name: 'a custom property',
     code: 'a { --x: 1px; }',
     expected: ['custom-properties'],
