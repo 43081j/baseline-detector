@@ -55,9 +55,9 @@
     "vitest": "^5.0.2"
   },
   "dependencies": {
-    "@ast-grep/napi": "^0.51.0",
-    "ignore": "^7.0.14",
-    "web-features": "^3.44.0"
+    "@ast-grep/napi": "^0.51.3",
+    "ignore": "^7.0.17",
+    "web-features": "^3.48.0"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"
