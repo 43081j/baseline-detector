@@ -1,6 +1,19 @@
 import type { Rule, SgNode } from '@ast-grep/napi';
 import type { Detector } from './detector.js';
 
+const AT_RULE: Rule = {
+  any: [
+    { kind: 'at_rule' },
+    { kind: 'charset_statement' },
+    { kind: 'import_statement' },
+    { kind: 'keyframes_statement' },
+    { kind: 'media_statement' },
+    { kind: 'namespace_statement' },
+    { kind: 'scope_statement' },
+    { kind: 'supports_statement' },
+  ],
+};
+
 // These are rules whose name alone doesn't detect their syntax.
 // e.g. `selectors.nesting` doesn't match `nesting` as a keyword, but needs
 // a special case rule to detect it.
@@ -12,6 +25,10 @@ export const CSS_RULES = new Map<string, Rule>([
         { kind: 'nesting_selector' },
         {
           kind: 'rule_set',
+          inside: { kind: 'block', inside: { kind: 'rule_set' } },
+        },
+        {
+          ...AT_RULE,
           inside: { kind: 'block', inside: { kind: 'rule_set' } },
         },
       ],
@@ -71,19 +88,6 @@ export const CSS_UNIT_GROUPS = new Set(['angle', 'length', 'resolution']);
 // `css.types.<name>` paths which are value types rather than functions, but
 // share their name with a function belonging to a different feature.
 export const CSS_NON_FUNCTION_TYPES = new Set(['shape', 'url']);
-
-const AT_RULE: Rule = {
-  any: [
-    { kind: 'at_rule' },
-    { kind: 'charset_statement' },
-    { kind: 'import_statement' },
-    { kind: 'keyframes_statement' },
-    { kind: 'media_statement' },
-    { kind: 'namespace_statement' },
-    { kind: 'scope_statement' },
-    { kind: 'supports_statement' },
-  ],
-};
 
 // Grouping at-rules whose blocks hold rules and declarations rather than
 // descriptors.

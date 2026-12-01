@@ -204,32 +204,32 @@ const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
   {
     name: 'a declaration nested in @container',
     code: '.a { @container (width > 1px) { accent-color: red; } }',
-    expected: ['accent-color', 'container-queries', 'selectors'],
+    expected: ['accent-color', 'container-queries', 'nesting', 'selectors'],
   },
   {
     name: 'a declaration nested in @layer',
     code: '.a { @layer x { accent-color: red; } }',
-    expected: ['accent-color', 'cascade-layers', 'selectors'],
+    expected: ['accent-color', 'cascade-layers', 'nesting', 'selectors'],
   },
   {
     name: 'a declaration nested in @media',
     code: '.a { @media print { accent-color: red; } }',
-    expected: ['accent-color', 'media-queries', 'selectors'],
+    expected: ['accent-color', 'media-queries', 'nesting', 'selectors'],
   },
   {
     name: 'a declaration nested in @scope',
     code: '.a { @scope (.b) { accent-color: red; } }',
-    expected: ['accent-color', 'scope', 'selectors'],
+    expected: ['accent-color', 'nesting', 'scope', 'selectors'],
   },
   {
     name: 'a declaration nested in @starting-style',
     code: '.a { @starting-style { accent-color: red; } }',
-    expected: ['accent-color', 'selectors', 'starting-style'],
+    expected: ['accent-color', 'nesting', 'selectors', 'starting-style'],
   },
   {
     name: 'a declaration nested in @supports',
     code: '.a { @supports (display: grid) { accent-color: red; } }',
-    expected: ['accent-color', 'selectors', 'supports'],
+    expected: ['accent-color', 'nesting', 'selectors', 'supports'],
   },
   {
     name: 'an at-rule descriptor',
