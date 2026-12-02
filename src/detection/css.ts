@@ -132,12 +132,22 @@ export function createCssDetectors(lookups: CssLookups): Detector[] {
         }
       },
     },
-    // At-rule descriptors, e.g. `font-display` or `hover` in `@media (hover)`
+    // At-rule descriptors, e.g. `font-display`, `hover` in `@media (hover)` or
+    // `width` in `@media (width > 1px)`
     {
       lang: 'css',
       rule: {
         any: [
           { kind: 'feature_name', inside: { ...AT_RULE, stopBy: 'end' } },
+          // Catches keywords inside parentheses, e.g. `@media (hover)`
+          // or `@media (width > 1px)`.
+          {
+            kind: 'keyword_query',
+            inside: {
+              kind: 'parenthesized_query',
+              inside: { ...AT_RULE, stopBy: 'end' },
+            },
+          },
           { kind: 'property_name', inside: DESCRIPTOR },
         ],
       },

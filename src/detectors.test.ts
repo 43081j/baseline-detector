@@ -375,6 +375,26 @@ const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['device-queries', 'media-queries'],
   },
   {
+    name: 'a boolean media feature',
+    code: '@media (hover) {}',
+    expected: ['interaction', 'media-queries'],
+  },
+  {
+    name: 'a media feature in range syntax',
+    code: '@media screen and (device-width > 600px) {}',
+    expected: ['device-queries', 'media-queries', 'media-query-range-syntax'],
+  },
+  {
+    name: 'media query range syntax with an equality',
+    code: '@media (width = 600px) {}',
+    expected: ['media-queries', 'media-query-range-syntax'],
+  },
+  {
+    name: 'a container query with range syntax',
+    code: '@container (width > 600px) {}',
+    expected: ['container-queries'],
+  },
+  {
     name: 'a declaration nested in @container',
     code: '.a { @container (width > 1px) { accent-color: red; } }',
     expected: ['accent-color', 'container-queries', 'nesting', 'selectors'],
