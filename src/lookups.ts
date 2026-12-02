@@ -18848,6 +18848,7 @@ export const ruleFeatures: [DetectorLang, string, string][] = [
   ['js', 'statements.const', 'let-const'],
   ['js', 'operators.logical_and_assignment', 'logical-assignments'],
   ['js', 'operators.logical_or_assignment', 'logical-assignments'],
+  ['css', 'at-rules.media.range_syntax', 'media-query-range-syntax'],
   ['css', 'selectors.nesting', 'nesting'],
   ['js', 'operators.nullish_coalescing', 'nullish-coalescing'],
   ['js', 'operators.nullish_coalescing_assignment', 'nullish-coalescing'],
