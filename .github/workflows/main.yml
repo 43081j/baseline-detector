@@ -35,6 +35,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Generate Lookups
         run: npm run generate-lookups
+      # Dependabot updates of web-features will fail on this, which is expected
+      # until a maintainer re-generates the lookups.
       - name: Check Lookups Are Up To Date
         run: git diff --exit-code src/lookups.ts
 
