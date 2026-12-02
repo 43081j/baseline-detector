@@ -560,6 +560,66 @@ const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
     code: 'a { &:hover {} b {} }',
     expected: ['nesting', 'user-action-pseudos'],
   },
+  {
+    name: 'a newer unit falling back to an older one',
+    code: 'a { height: 100vh; height: 100dvh; }',
+    expected: ['viewport-units', 'width-height'],
+  },
+  {
+    name: 'an older unit falling back to a newer one',
+    code: 'a { height: 100dvh; height: 100vh; }',
+    expected: ['viewport-unit-variants', 'viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit falling back to a value with no features',
+    code: 'a { height: 100px; height: 100dvh; }',
+    expected: ['width-height'],
+  },
+  {
+    name: 'a newer unit falling back with differently cased properties',
+    code: 'a { HEIGHT: 100vh; height: 100dvh; }',
+    expected: ['viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit falling back past another declaration',
+    code: 'a { height: 100vh; color: red; height: 100dvh; }',
+    expected: ['color', 'viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit falling back past a newer one',
+    code: 'a { height: 100vh; height: 100svh; height: 100dvh; }',
+    expected: ['viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit after a different property',
+    code: 'a { width: 100vh; height: 100dvh; }',
+    expected: ['viewport-unit-variants', 'viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit after the same property in a different block',
+    code: 'a { height: 100vh; } a { height: 100dvh; }',
+    expected: ['viewport-unit-variants', 'viewport-units', 'width-height'],
+  },
+  {
+    name: 'a newer unit after the same property in a parent block',
+    code: 'a { height: 100vh; b { height: 100dvh; } }',
+    expected: [
+      'nesting',
+      'viewport-unit-variants',
+      'viewport-units',
+      'width-height',
+    ],
+  },
+  {
+    name: 'a newer function falling back to an older value',
+    code: 'a { clip-path: none; clip-path: shape(from 0 0, line to 10px 10px); }',
+    expected: ['clip-path'],
+  },
+  {
+    name: 'a newer property subfeature falling back to an older value',
+    code: 'a { overflow: hidden; overflow: clip; }',
+    expected: ['overflow-shorthand'],
+  },
 ];
 
 describe('detectors', () => {

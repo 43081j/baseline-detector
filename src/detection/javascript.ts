@@ -1,22 +1,15 @@
+import type { DetectorLang, JsLookups } from '../types.js';
 import { isGlobalBinding, nodeAt, typeNames } from '../typescript.js';
-import { rangeOf, type Detector } from './detector.js';
+import { createRuleDetectors, rangeOf, type Detector } from './detector.js';
 import { isGuarded } from './guards/javascript.js';
+import { JAVASCRIPT_RULES } from './javascript-rules.js';
 
-export interface JsLookups {
-  // global name -> feature id
-  globals: Map<string, string>;
-  // type name -> instance member name -> feature id
-  members: Map<string, Map<string, string>>;
-  // type name -> static member name -> feature id
-  statics: Map<string, Map<string, string>>;
-}
-
-export function createJsDetectors({
-  globals,
-  members,
-  statics,
-}: JsLookups): Detector[] {
+export function createJsDetectors(
+  { globals, members, statics }: JsLookups,
+  ruleFeatures: [DetectorLang, string, string][],
+): Detector[] {
   return [
+    ...createRuleDetectors('js', JAVASCRIPT_RULES, ruleFeatures),
     // find all identifiers that are globals matching features
     {
       lang: 'js',
