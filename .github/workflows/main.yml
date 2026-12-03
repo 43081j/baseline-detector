@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - name: Install Dependencies
         run: npm ci --ignore-scripts
+      - name: Build
+        run: npm run build
       - name: Generate Lookups
         run: npm run generate-lookups
       # Dependabot updates of web-features will fail on this, which is expected
