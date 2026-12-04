@@ -6,7 +6,7 @@ import { createTypeScriptContext } from './typescript.js';
 import type { TypeContext } from './typescript.js';
 import { detectorLang, detectors } from './detectors.js';
 import { type EmbeddedSource, extractEmbedded } from './embedded.js';
-import { statuses } from './lookups.js';
+import { statuses, tsconfigTargets } from './lookups.js';
 import type {
   BaselineStatus,
   BaselineTarget,
@@ -287,4 +287,41 @@ export async function detectBaselineYear(
   const result = await detectFeatures(options);
   const year = detectBaselineYearForFeatures(result);
   return year;
+}
+
+// Looks up `compilerOptions.target` of a parsed tsconfig. `extends` isn't
+// followed, so a target inherited from another config isn't found.
+function lookupTsconfigTarget(
+  tsconfig: unknown,
+): [BaselineStatus, number | null, string | null] | null {
+  if (
+    typeof tsconfig !== 'object' ||
+    tsconfig === null ||
+    !('compilerOptions' in tsconfig)
+  ) {
+    return null;
+  }
+  const { compilerOptions } = tsconfig;
+  if (
+    typeof compilerOptions !== 'object' ||
+    compilerOptions === null ||
+    !('target' in compilerOptions) ||
+    typeof compilerOptions.target !== 'string'
+  ) {
+    return null;
+  }
+  return tsconfigTargets.get(compilerOptions.target.toLowerCase()) ?? null;
+}
+
+export function detectBaselineTargetForTsconfig(
+  tsconfig: unknown,
+): BaselineTarget | null {
+  const entry = lookupTsconfigTarget(tsconfig);
+  return entry ? { status: entry[0], reason: entry[2] } : null;
+}
+
+export function detectBaselineYearForTsconfig(
+  tsconfig: unknown,
+): number | null {
+  return lookupTsconfigTarget(tsconfig)?.[1] ?? null;
 }
