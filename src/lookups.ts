@@ -19753,4 +19753,5 @@ export const tsconfigTargets = new Map<
   ['es2024', ['high', 2023, null]],
   ['es2025', ['high', 2023, null]],
   ['esnext', [false, null, 'explicit-resource-management']],
+  ['es6', ['high', 2017, null]],
 ]);

@@ -310,8 +310,7 @@ function lookupTsconfigTarget(
   ) {
     return null;
   }
-  const target = compilerOptions.target.toLowerCase();
-  return tsconfigTargets.get(target === 'es6' ? 'es2015' : target) ?? null;
+  return tsconfigTargets.get(compilerOptions.target.toLowerCase()) ?? null;
 }
 
 export function detectBaselineTargetForTsconfig(

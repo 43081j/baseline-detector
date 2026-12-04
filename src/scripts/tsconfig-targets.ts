@@ -58,3 +58,6 @@ export const TSCONFIG_TARGETS: [string, string[]][] = [
   ['es2025', []],
   ['esnext', ['statements.using', 'statements.await_using']],
 ];
+
+// tsconfig `target` aliases -> the target they stand for
+export const TSCONFIG_TARGET_ALIASES: [string, string][] = [['es6', 'es2015']];
