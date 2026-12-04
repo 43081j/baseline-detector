@@ -6,7 +6,7 @@ import type { CssLookups } from '../detection/css.js';
 import type { DetectorLang } from '../detection/detector.js';
 import type { JsLookups } from '../detection/javascript.js';
 import { JAVASCRIPT_RULES } from '../detection/javascript-rules.js';
-import { TSCONFIG_TARGETS } from '../tsconfig-targets.js';
+import { TSCONFIG_TARGETS } from './tsconfig-targets.js';
 import type { BaselineStatus } from '../types.ts';
 
 const OUTPUT = new URL('../../src/lookups.ts', import.meta.url);

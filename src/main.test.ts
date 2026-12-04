@@ -22,7 +22,7 @@ import {
   baselineStatusOf,
   yearOf,
 } from './main.js';
-import { TSCONFIG_TARGETS } from './tsconfig-targets.js';
+import { TSCONFIG_TARGETS } from './scripts/tsconfig-targets.js';
 
 const noRanges = new Set<Range>();
 

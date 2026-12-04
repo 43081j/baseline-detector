@@ -1,7 +1,6 @@
 // tsconfig `target` values, oldest first, each with the `javascript.*` compat
 // paths of the syntax TypeScript only leaves untouched from that target on.
 // Output for a target can contain its own syntax and that of every older one.
-// Based on e18e/es-samples.
 export const TSCONFIG_TARGETS: [string, string[]][] = [
   ['es3', []],
   ['es5', []],
