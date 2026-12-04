@@ -17,6 +17,8 @@ import {
   detectBaselineYearForTsconfig,
   detectFeatures,
   detectFeaturesForSource,
+  detectTsconfigTargetForBaselineStatus,
+  detectTsconfigTargetForBaselineYear,
   type Feature,
   type Range,
   baselineStatusOf,
@@ -737,4 +739,25 @@ describe('detectBaseline*ForTsconfig', () => {
       expect(detectBaselineYearForTsconfig(tsconfig)).toBe(year);
     },
   );
+});
+
+describe('detectTsconfigTargetForBaseline*', () => {
+  it.each<['high' | 'low', string]>([
+    ['high', 'es2025'],
+    ['low', 'es2025'],
+  ])('maps status %s to %s', (status, target) => {
+    expect(detectTsconfigTargetForBaselineStatus(status)).toBe(target);
+  });
+
+  it.each([
+    [2016, 'es5'],
+    [2017, 'es2017'],
+    [2019, 'es2017'],
+    [2020, 'es2021'],
+    [2022, 'es2021'],
+    [2023, 'es2025'],
+    [2030, 'es2025'],
+  ])('maps year %i to %s', (year, target) => {
+    expect(detectTsconfigTargetForBaselineYear(year)).toBe(target);
+  });
 });
