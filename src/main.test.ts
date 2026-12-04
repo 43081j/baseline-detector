@@ -1,5 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -83,6 +84,10 @@ function byFile(result: Map<string, Set<Feature>>): Record<string, Feature[]> {
     );
   }
   return out;
+}
+
+function featureIds(result: Map<string, Set<Feature>>, file: string): string[] {
+  return (byFile(result)[file] ?? []).map((feature) => feature.id);
 }
 
 function findGlobalFeature(
@@ -181,9 +186,40 @@ describe('detectFeatures', () => {
       'used.js': [{ id: 'fetch', ranges: new Set([[0, 5]]) }],
     });
   });
+
+  it('uses the given typescriptContext instead of creating a program', async () => {
+    await writeProject(dir, {
+      'b.ts': 'export const v = Promise.withResolvers<number>();',
+    });
+    const program = ts.createProgram([path.join(dir, 'b.ts')], {
+      lib: ['lib.esnext.d.ts'],
+      noEmit: true,
+    });
+
+    const withTypes = await detectFeatures({
+      cwd: dir,
+      typescriptContext: { ts, program, checker: program.getTypeChecker() },
+    });
+    const withoutTypes = await detectFeatures({ cwd: dir });
+
+    expect(featureIds(withTypes, 'b.ts')).toContain('promise-withresolvers');
+    expect(featureIds(withoutTypes, 'b.ts')).not.toContain(
+      'promise-withresolvers',
+    );
+  });
 });
 
 describe('detectFeaturesForSource', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'baseline-detector-'));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
   it('detects features in an in-memory source', () => {
     const result = detectFeaturesForSource('x = a ?? b;');
     expect(byFile(result)).toEqual({
@@ -248,6 +284,33 @@ describe('detectFeaturesForSource', () => {
   it('returns an empty map when nothing is detected', () => {
     const result = detectFeaturesForSource('x = 1;');
     expect(result.size).toBe(0);
+  });
+
+  it('detects member features using the given typescriptContext', async () => {
+    const source = 'export const v = Promise.withResolvers<number>();';
+    const fileName = path.join(dir, 'b.ts');
+    await writeFile(fileName, source);
+    const program = ts.createProgram([fileName], {
+      lib: ['lib.esnext.d.ts'],
+      noEmit: true,
+    });
+
+    const typescriptContext = {
+      ts,
+      program,
+      checker: program.getTypeChecker(),
+    };
+
+    const withTypes = detectFeaturesForSource(source, {
+      fileName,
+      typescriptContext,
+    });
+    const withoutTypes = detectFeaturesForSource(source, { fileName });
+
+    expect(featureIds(withTypes, 'b.ts')).toContain('promise-withresolvers');
+    expect(featureIds(withoutTypes, 'b.ts')).not.toContain(
+      'promise-withresolvers',
+    );
   });
 });
 
