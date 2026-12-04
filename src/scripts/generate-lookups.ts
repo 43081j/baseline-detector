@@ -14,6 +14,18 @@ import type { BaselineStatus } from '../types.ts';
 
 const OUTPUT = new URL('../../src/lookups.ts', import.meta.url);
 
+// Must match the node version used by the `lookups` job in
+// `.github/workflows/main.yml`, since the lookups depend on which globals
+// the running node version exposes.
+const REQUIRED_NODE_VERSION = '26.14.0';
+
+if (process.versions.node !== REQUIRED_NODE_VERSION) {
+  throw new Error(
+    `generate-lookups must be run with node ${REQUIRED_NODE_VERSION} ` +
+      `(current: ${process.versions.node})`,
+  );
+}
+
 // Groups in `css.types.<group>.<name>` paths where each `<name>` is a CSS
 // function, e.g. `color-mix` in `css.types.color.color-mix`.
 const CSS_FUNCTION_GROUPS = new Set([
