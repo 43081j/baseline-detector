@@ -2,7 +2,7 @@ import type { Rule, SgNode } from '@ast-grep/napi';
 import type { CssLookups, DetectorLang } from '../types.js';
 import { CSS_RULES } from './css-rules.js';
 import { createRuleDetectors, rangeOf, type Detector } from './detector.js';
-import { withFallbackGuards } from './guards/css.js';
+import { withGuards } from './guards/css.js';
 
 const AT_RULE: Rule = {
   any: [
@@ -88,7 +88,7 @@ export function createCssDetectors(
     featureId: string,
   ][],
 ): Detector[] {
-  return withFallbackGuards([
+  return withGuards([
     ...createRuleDetectors('css', CSS_RULES, ruleFeatures),
     // Properties, e.g. `gap` in `gap: 1rem`
     lookupDetector(
