@@ -138,47 +138,27 @@ interface Lookups {
   tsconfigTargets: Map<string, [BaselineStatus, number | null, string | null]>;
 }
 
-interface CompatStatus {
-  featureId: string;
-  baseline: boolean | 'high' | 'low';
-  baseline_low_date?: string;
-}
-
-function buildTsconfigTargets(
-  compatStatuses: Map<string, CompatStatus>,
-): Lookups['tsconfigTargets'] {
-  const targets: Lookups['tsconfigTargets'] = new Map();
-  let status: BaselineStatus = 'high';
-  let year: number | null = null;
-  let reason: string | null = null;
-
-  for (const [target, compatPaths] of TSCONFIG_TARGETS) {
-    for (const compatPath of compatPaths) {
-      const compat = compatStatuses.get(`javascript.${compatPath}`);
-      if (!compat) {
-        throw new Error(`No web-feature found for javascript.${compatPath}`);
-      }
-
-      if (status === false) continue;
-
-      if (compat.baseline !== 'high' && compat.baseline !== 'low') {
-        status = false;
-        year = null;
-        reason = compat.featureId;
-        continue;
-      }
-
-      if (compat.baseline === 'low' && status === 'high') {
-        status = 'low';
-        reason = compat.featureId;
-      }
-      const compatYear = Number(compat.baseline_low_date?.slice(0, 4));
-      if (year === null || compatYear > year) year = compatYear;
-    }
-    targets.set(target, [status, year, reason]);
+// Folds the status of one compat path into a tsconfig target's entry. Limited
+// is sticky and clears the year, otherwise the year is the newest seen.
+function foldTsconfigTarget(
+  [status, year, reason]: [BaselineStatus, number | null, string | null],
+  compat: { baseline: boolean | 'high' | 'low'; baseline_low_date?: string },
+  featureId: string,
+): [BaselineStatus, number | null, string | null] {
+  if (status === false) return [status, year, reason];
+  if (compat.baseline !== 'high' && compat.baseline !== 'low') {
+    return [false, null, featureId];
   }
-
-  return targets;
+  if (compat.baseline === 'low' && status === 'high') {
+    status = 'low';
+    reason = featureId;
+  }
+  const compatYear = Number(compat.baseline_low_date?.slice(0, 4));
+  return [
+    status,
+    year === null || compatYear > year ? compatYear : year,
+    reason,
+  ];
 }
 
 function buildLookups(): Lookups {
@@ -187,10 +167,25 @@ function buildLookups(): Lookups {
     css: createCssLookups(),
     ruleFeatures: [],
     statuses: new Map(),
-    tsconfigTargets: new Map(),
+    tsconfigTargets: new Map(
+      TSCONFIG_TARGETS.map(
+        ([target]): [string, [BaselineStatus, null, null]] => [
+          target,
+          ['high', null, null],
+        ],
+      ),
+    ),
   };
-  // compat path -> its feature and status, falling back to the feature's status
-  const compatStatuses = new Map<string, CompatStatus>();
+  // `javascript.*` compat path -> index of the tsconfig target which keeps it,
+  // removed once seen
+  const tsconfigTargetIndex = new Map(
+    TSCONFIG_TARGETS.flatMap(([, compatPaths], index) =>
+      compatPaths.map((compatPath): [string, number] => [
+        `javascript.${compatPath}`,
+        index,
+      ]),
+    ),
+  );
 
   for (const [featureId, feature] of Object.entries(features)) {
     if (feature.kind !== 'feature') continue;
@@ -205,10 +200,22 @@ function buildLookups(): Lookups {
     if (!feature.compat_features) continue;
 
     for (const compatPath of feature.compat_features) {
-      compatStatuses.set(compatPath, {
-        featureId,
-        ...(feature.status.by_compat_key?.[compatPath] ?? feature.status),
-      });
+      const targetIndex = tsconfigTargetIndex.get(compatPath);
+      if (targetIndex !== undefined) {
+        tsconfigTargetIndex.delete(compatPath);
+        const compat =
+          feature.status.by_compat_key?.[compatPath] ?? feature.status;
+        // Output for a target can contain the syntax of every older one
+        for (const [target] of TSCONFIG_TARGETS.slice(targetIndex)) {
+          const entry = lookups.tsconfigTargets.get(target);
+          if (entry) {
+            lookups.tsconfigTargets.set(
+              target,
+              foldTsconfigTarget(entry, compat, featureId),
+            );
+          }
+        }
+      }
       const segments = compatPath.split('.');
       const rest = segments.slice(1).join('.');
 
@@ -232,7 +239,11 @@ function buildLookups(): Lookups {
     }
   }
 
-  lookups.tsconfigTargets = buildTsconfigTargets(compatStatuses);
+  if (tsconfigTargetIndex.size > 0) {
+    throw new Error(
+      `No web-feature found for ${[...tsconfigTargetIndex.keys()].join(', ')}`,
+    );
+  }
   return lookups;
 }
 
