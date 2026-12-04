@@ -19755,3 +19755,21 @@ export const tsconfigTargets = new Map<
   ['esnext', [false, null, 'explicit-resource-management']],
   ['es6', ['high', 2017, null]],
 ]);
+
+// tsconfig targets, oldest first, without aliases
+export const tsconfigTargetOrder: string[] = [
+  'es3',
+  'es5',
+  'es2015',
+  'es2016',
+  'es2017',
+  'es2018',
+  'es2019',
+  'es2020',
+  'es2021',
+  'es2022',
+  'es2023',
+  'es2024',
+  'es2025',
+  'esnext',
+];

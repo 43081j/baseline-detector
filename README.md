@@ -123,6 +123,18 @@ const target = detectBaselineTargetForTsconfig(tsconfig); // { status: 'high', r
 const year = detectBaselineYearForTsconfig(tsconfig); // 2023
 ```
 
+The other way round, `detectTsconfigTargetFor*` gives the newest tsconfig `target` a Baseline status or year allows:
+
+```ts
+import {
+  detectTsconfigTargetForBaselineStatus,
+  detectTsconfigTargetForBaselineYear,
+} from 'baseline-detector';
+
+detectTsconfigTargetForBaselineStatus('high'); // 'es2025'
+detectTsconfigTargetForBaselineYear(2020); // 'es2021'
+```
+
 By default the project in the current working directory is analysed. Pass a `cwd` to point elsewhere:
 
 ```ts
@@ -147,6 +159,8 @@ Source files are discovered from the directory's `tsconfig.json` `rootDir` (fall
 | `yearOf(featureId)` | The year a single feature became Baseline, or `null` if it isn't Baseline or is unknown. |
 | `detectBaselineTargetForTsconfig(tsconfig)` | Returns the `BaselineTarget` of the syntax TypeScript leaves untouched for a parsed tsconfig's `compilerOptions.target`, or `null` when it has no known target. `extends` isn't followed. |
 | `detectBaselineYearForTsconfig(tsconfig)` | As `detectBaselineTargetForTsconfig`, but returns the newest Baseline year of that syntax, or `null`. |
+| `detectTsconfigTargetForBaselineStatus(status)` | Returns the newest tsconfig `target` whose syntax is all at least `status` (`'high'` or `'low'`), or `null`. |
+| `detectTsconfigTargetForBaselineYear(year)` | Returns the newest tsconfig `target` whose syntax is all Baseline by `year`, or `null`. |
 
 ## License
 

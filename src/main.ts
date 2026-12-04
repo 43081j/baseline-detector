@@ -6,7 +6,7 @@ import { createTypeScriptContext } from './typescript.js';
 import type { TypeContext } from './typescript.js';
 import { detectorLang, detectors } from './detectors.js';
 import { type EmbeddedSource, extractEmbedded } from './embedded.js';
-import { statuses, tsconfigTargets } from './lookups.js';
+import { statuses, tsconfigTargetOrder, tsconfigTargets } from './lookups.js';
 import type {
   BaselineStatus,
   BaselineTarget,
@@ -324,4 +324,36 @@ export function detectBaselineYearForTsconfig(
   tsconfig: unknown,
 ): number | null {
   return lookupTsconfigTarget(tsconfig)?.[1] ?? null;
+}
+
+// The newest tsconfig target whose entry passes. Each target contains the
+// syntax of every older one, so the first failing target ends the walk.
+function newestTsconfigTarget(
+  passes: (entry: [BaselineStatus, number | null, string | null]) => boolean,
+): string | null {
+  let newest: string | null = null;
+  for (const target of tsconfigTargetOrder) {
+    const entry = tsconfigTargets.get(target);
+    if (!entry || !passes(entry)) break;
+    newest = target;
+  }
+  return newest;
+}
+
+export function detectTsconfigTargetForBaselineStatus(
+  status: 'high' | 'low',
+): string | null {
+  return newestTsconfigTarget(
+    ([targetStatus]) =>
+      targetStatus === 'high' || (status === 'low' && targetStatus === 'low'),
+  );
+}
+
+export function detectTsconfigTargetForBaselineYear(
+  year: number,
+): string | null {
+  return newestTsconfigTarget(
+    ([status, targetYear]) =>
+      status !== false && (targetYear === null || targetYear <= year),
+  );
 }

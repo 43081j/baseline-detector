@@ -295,6 +295,9 @@ export const statuses = new Map<string, [BaselineStatus, number | null]>(${seria
 
 // tsconfig target -> [baseline status, baseline low year, feature id which set the status]
 export const tsconfigTargets = new Map<string, [BaselineStatus, number | null, string | null]>(${serialize([...tsconfigTargets])});
+
+// tsconfig targets, oldest first, without aliases
+export const tsconfigTargetOrder: string[] = ${serialize(TSCONFIG_TARGETS.map(([target]) => target))};
 `;
 
 await writeFile(OUTPUT, output);
