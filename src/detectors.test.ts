@@ -257,6 +257,41 @@ const guardCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['fetch', 'globalthis'],
   },
   {
+    name: 'a property access on a guard',
+    code: 'if (window.fetch.length) { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'an optional property access on a guard',
+    code: 'if (window.fetch?.length) { fetch("/x"); }',
+    expected: ['object-object'],
+  },
+  {
+    name: 'a guard as a computed property',
+    code: 'if (a[window.fetch]) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a guard in a sequence',
+    code: 'if (window.fetch, a) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a guard in an array',
+    code: 'if ([window.fetch]) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a guard in an arrow function',
+    code: 'if (() => window.fetch) { fetch("/x"); }',
+    expected: ['fetch', 'functions'],
+  },
+  {
+    name: 'a guard in a template string',
+    code: 'if (`${window.fetch}`) { fetch("/x"); }',
+    expected: ['fetch', 'template-literals'],
+  },
+  {
     name: 'a comparison instead of `in`',
     code: 'if ("fetch" === globalThis) { fetch("/x"); }',
     expected: ['fetch', 'globalthis'],

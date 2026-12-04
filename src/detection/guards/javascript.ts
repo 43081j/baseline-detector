@@ -33,17 +33,18 @@ const isGuardRule = (name: string): NapiConfig => ({
 function isTruthyCheck(node: SgNode, root: SgNode): boolean {
   // The node itself is the condition, so it is truthy
   if (node.id() === root.id()) return true;
+  let child = node;
   for (const ancestor of node.ancestors()) {
-    if (
-      ancestor.is('unary_expression') ||
-      ancestor.is('ternary_expression') ||
-      ancestor.is('call_expression') ||
+    const passesThrough =
+      ancestor.is('parenthesized_expression') ||
       (ancestor.is('binary_expression') &&
-        ancestor.field('operator')?.text() !== '&&')
-    ) {
-      return false;
-    }
+        ancestor.field('operator')?.text() === '&&') ||
+      // `guard.x` being truthy implies `guard` is truthy
+      (ancestor.is('member_expression') &&
+        ancestor.field('object')?.id() === child.id());
+    if (!passesThrough) return false;
     if (ancestor.id() === root.id()) return true;
+    child = ancestor;
   }
   return false;
 }
