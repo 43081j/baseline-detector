@@ -22,7 +22,6 @@ import {
   baselineStatusOf,
   yearOf,
 } from './main.js';
-import { TSCONFIG_TARGETS } from './scripts/tsconfig-targets.js';
 
 const noRanges = new Set<Range>();
 
@@ -697,11 +696,13 @@ describe('yearOf', () => {
 });
 
 describe('detectBaseline*ForTsconfig', () => {
-  it('covers every target TypeScript accepts', () => {
-    const targets = Object.keys(ts.ScriptTarget)
+  it.each(
+    Object.keys(ts.ScriptTarget)
       .filter((key) => key.startsWith('ES'))
-      .map((key) => key.toLowerCase());
-    expect(TSCONFIG_TARGETS.map(([target]) => target)).toEqual(targets);
+      .map((key) => key.toLowerCase()),
+  )('finds TypeScript target %s', (target) => {
+    const tsconfig = { compilerOptions: { target } };
+    expect(detectBaselineTargetForTsconfig(tsconfig)).not.toBeNull();
   });
 
   it.each([
