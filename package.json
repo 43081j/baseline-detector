@@ -28,7 +28,7 @@
     "lint": "npm run lint:js && npm run lint:format",
     "format": "oxfmt --write src",
     "test": "vitest run",
-    "generate-lookups": "node lib/scripts/generate-lookups.js && oxfmt --write src/lookups.ts"
+    "generate-lookups": "npm run build && node lib/scripts/generate-lookups.js && oxfmt --write src/lookups.ts"
   },
   "keywords": [
     "baseline",
