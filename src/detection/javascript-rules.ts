@@ -43,6 +43,11 @@ export const JAVASCRIPT_RULES = new Map<string, Rule>([
       has: { field: 'name', kind: 'private_property_identifier' },
     },
   ],
+  [
+    'statements.class',
+    { has: { field: 'body', kind: 'class_body' }, not: { kind: 'class' } },
+  ],
+  ['operators.class', { kind: 'class' }],
   ['grammar.numeric_separators', { kind: 'number', regex: '_' }],
   ['grammar.hashbang_comments', { kind: 'hash_bang_line' }],
   ['statements.const', { kind: 'lexical_declaration' }],
