@@ -110,29 +110,29 @@ baselineStatusOf('array-flat'); // 'high'
 yearOf('array-flat'); // 2020
 ```
 
-To find the Baseline target implied by a tsconfig's `target`, pass the parsed tsconfig to the `*ForTsconfig` variants. They look at the syntax TypeScript leaves untouched for that target. `extends` isn't followed:
+To find the Baseline target implied by a tsconfig's `target`, pass the parsed tsconfig to the `*ForTSConfig` variants. They look at the syntax TypeScript leaves untouched for that target. `extends` isn't followed:
 
 ```ts
 import {
-  detectBaselineTargetForTsconfig,
-  detectBaselineYearForTsconfig,
+  detectBaselineTargetForTSConfig,
+  detectBaselineYearForTSConfig,
 } from 'baseline-detector';
 
 const tsconfig = { compilerOptions: { target: 'es2022' } };
-const target = detectBaselineTargetForTsconfig(tsconfig); // { status: 'high', reason: null }
-const year = detectBaselineYearForTsconfig(tsconfig); // 2023
+const target = detectBaselineTargetForTSConfig(tsconfig); // { status: 'high', reason: null }
+const year = detectBaselineYearForTSConfig(tsconfig); // 2023
 ```
 
-The other way around, `detectTsconfigTargetFor*` gives the newest tsconfig `target` a Baseline status or year allows:
+The other way around, `detectTSConfigTargetFor*` gives the newest tsconfig `target` a Baseline status or year allows:
 
 ```ts
 import {
-  detectTsconfigTargetForBaselineStatus,
-  detectTsconfigTargetForBaselineYear,
+  detectTSConfigTargetForBaselineStatus,
+  detectTSConfigTargetForBaselineYear,
 } from 'baseline-detector';
 
-detectTsconfigTargetForBaselineStatus('high'); // 'es2025'
-detectTsconfigTargetForBaselineYear(2020); // 'es2021'
+detectTSConfigTargetForBaselineStatus('high'); // 'es2025'
+detectTSConfigTargetForBaselineYear(2020); // 'es2021'
 ```
 
 By default the project in the current working directory is analysed. Pass a `cwd` to point elsewhere:
@@ -157,10 +157,10 @@ Source files are discovered from the directory's `tsconfig.json` `rootDir` (fall
 | `detectBaselineYearForSource(source, options?)` | As `detectBaselineYear`, but computed from a single in-memory source. Takes the same options as `detectFeaturesForSource`. |
 | `baselineStatusOf(featureId)` | The `BaselineStatus` of a single feature, or `null` if unknown. |
 | `yearOf(featureId)` | The year a single feature became Baseline, or `null` if it isn't Baseline or is unknown. |
-| `detectBaselineTargetForTsconfig(tsconfig)` | Returns the `BaselineTarget` of the syntax TypeScript leaves untouched for a parsed tsconfig's `compilerOptions.target`, or `null` when it has no known target. `extends` isn't followed. |
-| `detectBaselineYearForTsconfig(tsconfig)` | As `detectBaselineTargetForTsconfig`, but returns the newest Baseline year of that syntax, or `null`. |
-| `detectTsconfigTargetForBaselineStatus(status)` | Returns the newest tsconfig `target` whose syntax is all at least `status` (`'high'` or `'low'`), or `null`. |
-| `detectTsconfigTargetForBaselineYear(year)` | Returns the newest tsconfig `target` whose syntax is all Baseline by `year`, or `null`. |
+| `detectBaselineTargetForTSConfig(tsconfig)` | Returns the `BaselineTarget` of the syntax TypeScript leaves untouched for a parsed tsconfig's `compilerOptions.target`, or `null` when it has no known target. `extends` isn't followed. |
+| `detectBaselineYearForTSConfig(tsconfig)` | As `detectBaselineTargetForTSConfig`, but returns the newest Baseline year of that syntax, or `null`. |
+| `detectTSConfigTargetForBaselineStatus(status)` | Returns the newest tsconfig `target` whose syntax is all at least `status` (`'high'` or `'low'`), or `null`. |
+| `detectTSConfigTargetForBaselineYear(year)` | Returns the newest tsconfig `target` whose syntax is all Baseline by `year`, or `null`. |
 
 ## License
 
