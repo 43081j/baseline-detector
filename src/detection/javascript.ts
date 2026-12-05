@@ -51,10 +51,16 @@ export function createJsDetectors({
         const { checker } = types;
         const type = checker.getTypeAtLocation(parent.expression);
         // We have to check if the type is from the prototype or not since
-        // the lookup distinguishes them
-        const prototype = type.getConstructSignatures().length
-          ? type.getProperty('prototype')
-          : undefined;
+        // the lookup distinguishes them.
+        const prototypeSymbol = type.getProperty('prototype');
+        const prototype =
+          prototypeSymbol &&
+          !(
+            checker.getTypeOfSymbol(prototypeSymbol).flags &
+            types.ts.TypeFlags.Any
+          )
+            ? prototypeSymbol
+            : undefined;
         const lookup = prototype ? statics : members;
         const receiver = prototype ? checker.getTypeOfSymbol(prototype) : type;
         const member = property.text();
@@ -64,6 +70,15 @@ export function createJsDetectors({
             emit(featureId, rangeOf(property));
             return;
           }
+        }
+        // Anything callable inherits from `Function.prototype`, so check
+        // `Function` explicitly
+        if (
+          type.getCallSignatures().length ||
+          type.getConstructSignatures().length
+        ) {
+          const featureId = members.get('Function')?.get(member);
+          if (featureId) emit(featureId, rangeOf(property));
         }
       },
     },

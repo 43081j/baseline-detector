@@ -6074,6 +6074,8 @@ export const js: JsLookups = {
         ['apply', 'functions'],
         ['bind', 'functions'],
         ['call', 'functions'],
+        ['length', 'functions'],
+        ['name', 'functions'],
         ['toString', 'functions'],
         ['arguments', 'functions-caller-arguments'],
         ['caller', 'functions-caller-arguments'],
@@ -13316,14 +13318,8 @@ export const js: JsLookups = {
       new Map([
         ['@@hasInstance', 'functions'],
         ['Function', 'functions'],
-        ['apply', 'functions'],
-        ['bind', 'functions'],
-        ['call', 'functions'],
         ['length', 'functions'],
         ['name', 'functions'],
-        ['toString', 'functions'],
-        ['arguments', 'functions-caller-arguments'],
-        ['caller', 'functions-caller-arguments'],
       ]),
     ],
     [

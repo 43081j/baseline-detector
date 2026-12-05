@@ -183,6 +183,46 @@ const typedCases: Array<{ name: string; code: string; expected: string[] }> = [
     code: 'Array.flat;',
     expected: ['array'],
   },
+  {
+    name: 'calling Symbol',
+    code: 'Symbol("v");',
+    expected: ['symbol'],
+  },
+  {
+    name: 'a well-known Symbol static member',
+    code: 'Symbol.asyncIterator;',
+    expected: ['async-iterators', 'symbol'],
+  },
+  {
+    name: 'an instance member on a Function-typed value',
+    code: 'declare const f: Function; f.bind(null);',
+    expected: ['functions', 'let-const'],
+  },
+  {
+    name: 'Function.prototype.length on a Function-typed value',
+    code: 'declare const f: Function; f.length;',
+    expected: ['functions', 'let-const'],
+  },
+  {
+    name: 'Function.prototype.call on a function value',
+    code: 'declare const f: () => void; f.call(null);',
+    expected: ['functions', 'let-const'],
+  },
+  {
+    name: 'Function.prototype.call on a class',
+    code: 'class A {} A.call;',
+    expected: ['functions'],
+  },
+  {
+    name: 'Function.prototype.bind accessed on Function',
+    code: 'Function.bind;',
+    expected: ['functions'],
+  },
+  {
+    name: 'a non-function member on a function value is ignored',
+    code: 'declare const f: () => void; f.foo;',
+    expected: ['let-const'],
+  },
 ];
 
 const guardCases: Array<{ name: string; code: string; expected: string[] }> = [

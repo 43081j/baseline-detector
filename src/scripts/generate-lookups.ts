@@ -83,9 +83,10 @@ function isStaticOrInstanceMember(type: string, member: string): number {
 
   const prototype: unknown = value.prototype;
   let kind = Object.hasOwn(value, member) ? STATIC_MEMBER : 0;
+  // `Function.prototype` is itself a function
   if (
-    typeof prototype === 'object' &&
-    prototype !== null &&
+    ((typeof prototype === 'object' && prototype !== null) ||
+      typeof prototype === 'function') &&
     member in prototype
   ) {
     kind |= INSTANCE_MEMBER;
