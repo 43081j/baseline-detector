@@ -143,7 +143,7 @@ interface Lookups {
 
 // Folds the status of one compat path into a tsconfig target's entry. Limited
 // is sticky and clears the year, otherwise the year is the newest seen.
-function foldTsconfigTarget(
+function foldTSConfigTarget(
   [status, year, reason]: [BaselineStatus, number | null, string | null],
   compat: { baseline: boolean | 'high' | 'low'; baseline_low_date?: string },
   featureId: string,
@@ -214,7 +214,7 @@ function buildLookups(): Lookups {
           if (entry) {
             lookups.tsconfigTargets.set(
               target,
-              foldTsconfigTarget(entry, compat, featureId),
+              foldTSConfigTarget(entry, compat, featureId),
             );
           }
         }
