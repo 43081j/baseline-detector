@@ -123,7 +123,7 @@ const target = detectBaselineTargetForTsconfig(tsconfig); // { status: 'high', r
 const year = detectBaselineYearForTsconfig(tsconfig); // 2023
 ```
 
-The other way round, `detectTsconfigTargetFor*` gives the newest tsconfig `target` a Baseline status or year allows:
+The other way around, `detectTsconfigTargetFor*` gives the newest tsconfig `target` a Baseline status or year allows:
 
 ```ts
 import {
