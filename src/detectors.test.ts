@@ -106,6 +106,12 @@ const cases: Array<{ name: string; code: string; expected: string[] }> = [
     code: 'class A { static { x = 1; } }',
     expected: ['class-syntax'],
   },
+  { name: 'class declaration', code: 'class A {}', expected: ['class-syntax'] },
+  {
+    name: 'class expression',
+    code: 'foo(class {});',
+    expected: ['class-syntax'],
+  },
   {
     name: 'numeric separators',
     code: 'foo(1_000);',
@@ -152,6 +158,11 @@ const typedCases: Array<{ name: string; code: string; expected: string[] }> = [
     name: 'a shadowed global is ignored',
     code: 'const fetch = 1; fetch;',
     expected: ['let-const'],
+  },
+  {
+    name: 'an abstract class declaration',
+    code: 'abstract class A {}',
+    expected: ['class-syntax'],
   },
 ];
 
