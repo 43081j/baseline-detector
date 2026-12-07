@@ -620,6 +620,66 @@ const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
     code: 'a { overflow: hidden; overflow: clip; }',
     expected: ['overflow-shorthand'],
   },
+  {
+    name: 'a unit guarded by @supports',
+    code: '@supports (height: 1dvh) { a { height: 1dvh; } }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a unit guarded by a different @supports',
+    code: '@supports (height: 1cqh) { a { height: 1dvh; } }',
+    expected: ['supports', 'viewport-unit-variants'],
+  },
+  {
+    name: 'a unit guarded by @supports with a different property',
+    code: '@supports (width: 1dvh) { a { height: 1dvh; } }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a unit guarded by @supports with `and`',
+    code: '@supports (color: red) and (height: 1dvh) { a { height: 1dvh; } }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a unit guarded by @supports in parentheses',
+    code: '@supports ((height: 1dvh)) { a { height: 1dvh; } }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a unit under @supports with `or`',
+    code: '@supports (color: red) or (height: 1dvh) { a { height: 1dvh; } }',
+    expected: ['supports', 'viewport-unit-variants', 'width-height'],
+  },
+  {
+    name: 'a unit under @supports with `not`',
+    code: '@supports not (height: 1dvh) { a { height: 1dvh; } }',
+    expected: ['supports', 'viewport-unit-variants', 'width-height'],
+  },
+  {
+    name: 'a unit only queried by @supports',
+    code: '@supports (height: 1dvh) {}',
+    expected: ['supports'],
+  },
+  {
+    name: 'a property guarded by @supports',
+    code: '@supports (accent-color: red) { a { accent-color: red; } }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a selector guarded by @supports selector()',
+    code: '@supports selector(:has(a)) { a:has(b) {} }',
+    expected: ['supports'],
+  },
+  {
+    name: 'a unit guarded by an outer @supports',
+    code: '@supports (height: 1dvh) { @media print { a { height: 1dvh; } } }',
+    expected: ['media-queries', 'supports'],
+  },
+  {
+    name: 'a unit guarded by a nested @supports',
+    code: 'a { @supports (height: 1dvh) { height: 1dvh; } }',
+    expected: ['nesting', 'supports'],
+  },
 ];
 
 describe('detectors', () => {
