@@ -66,7 +66,11 @@ export function extractEmbedded(source: string): EmbeddedSource[] {
   }
   // Emit each value as its own CSS source
   for (const value of root.findAll({ rule: STYLE_ATTRIBUTE_VALUE })) {
-    sources.push({ code: `${value.text()};`, lang: Lang.Css, range: rangeOf(value) });
+    sources.push({
+      code: `${value.text()};`,
+      lang: Lang.Css,
+      range: rangeOf(value),
+    });
   }
   return sources;
 }
