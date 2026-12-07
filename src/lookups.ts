@@ -18829,7 +18829,9 @@ export const ruleFeatures: [DetectorLang, string, string][] = [
   ['js', 'classes.private_class_fields', 'class-syntax'],
   ['js', 'classes.private_class_methods', 'class-syntax'],
   ['js', 'classes.static.initialization_blocks', 'class-syntax'],
+  ['js', 'operators.class', 'class-syntax'],
   ['js', 'operators.new_target', 'class-syntax'],
+  ['js', 'statements.class', 'class-syntax'],
   ['css', 'types.length.container_query_length_units', 'container-queries'],
   ['js', 'statements.import.import_attributes.type_css', 'css-modules'],
   ['css', 'properties.custom-property', 'custom-properties'],
@@ -20151,3 +20153,21 @@ export const tsconfigTargets = new Map<
   ['esnext', [false, null, 'explicit-resource-management']],
   ['es6', ['high', 2017, null]],
 ]);
+
+// tsconfig targets, oldest first, without aliases
+export const tsconfigTargetOrder: string[] = [
+  'es3',
+  'es5',
+  'es2015',
+  'es2016',
+  'es2017',
+  'es2018',
+  'es2019',
+  'es2020',
+  'es2021',
+  'es2022',
+  'es2023',
+  'es2024',
+  'es2025',
+  'esnext',
+];

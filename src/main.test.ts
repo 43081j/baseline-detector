@@ -10,13 +10,15 @@ import {
   detectBaselineTarget,
   detectBaselineTargetForFeatures,
   detectBaselineTargetForSource,
-  detectBaselineTargetForTsconfig,
+  detectBaselineTargetForTSConfig,
   detectBaselineYear,
   detectBaselineYearForFeatures,
   detectBaselineYearForSource,
-  detectBaselineYearForTsconfig,
+  detectBaselineYearForTSConfig,
   detectFeatures,
   detectFeaturesForSource,
+  detectTSConfigTargetForBaselineStatus,
+  detectTSConfigTargetForBaselineYear,
   type Feature,
   type Range,
   baselineStatusOf,
@@ -695,14 +697,14 @@ describe('yearOf', () => {
   });
 });
 
-describe('detectBaseline*ForTsconfig', () => {
+describe('detectBaseline*ForTSConfig', () => {
   it.each(
     Object.keys(ts.ScriptTarget)
       .filter((key) => key.startsWith('ES'))
       .map((key) => key.toLowerCase()),
   )('finds TypeScript target %s', (target) => {
     const tsconfig = { compilerOptions: { target } };
-    expect(detectBaselineTargetForTsconfig(tsconfig)).not.toBeNull();
+    expect(detectBaselineTargetForTSConfig(tsconfig)).not.toBeNull();
   });
 
   it.each([
@@ -713,8 +715,8 @@ describe('detectBaseline*ForTsconfig', () => {
     ['an unknown target', { compilerOptions: { target: 'es1999' } }],
     ['a non-object', 'es2022'],
   ])('returns null for %s', (_, tsconfig) => {
-    expect(detectBaselineTargetForTsconfig(tsconfig)).toBeNull();
-    expect(detectBaselineYearForTsconfig(tsconfig)).toBeNull();
+    expect(detectBaselineTargetForTSConfig(tsconfig)).toBeNull();
+    expect(detectBaselineYearForTSConfig(tsconfig)).toBeNull();
   });
 
   it.each([
@@ -730,11 +732,32 @@ describe('detectBaseline*ForTsconfig', () => {
     'maps %s to status %s, reason %s, year %s',
     (target, status, reason, year) => {
       const tsconfig = { compilerOptions: { target } };
-      expect(detectBaselineTargetForTsconfig(tsconfig)).toEqual({
+      expect(detectBaselineTargetForTSConfig(tsconfig)).toEqual({
         status,
         reason,
       });
-      expect(detectBaselineYearForTsconfig(tsconfig)).toBe(year);
+      expect(detectBaselineYearForTSConfig(tsconfig)).toBe(year);
     },
   );
+});
+
+describe('detectTSConfigTargetForBaseline*', () => {
+  it.each<['high' | 'low', string]>([
+    ['high', 'es2025'],
+    ['low', 'es2025'],
+  ])('maps status %s to %s', (status, target) => {
+    expect(detectTSConfigTargetForBaselineStatus(status)).toBe(target);
+  });
+
+  it.each([
+    [2016, 'es5'],
+    [2017, 'es2017'],
+    [2019, 'es2017'],
+    [2020, 'es2021'],
+    [2022, 'es2021'],
+    [2023, 'es2025'],
+    [2030, 'es2025'],
+  ])('maps year %i to %s', (year, target) => {
+    expect(detectTSConfigTargetForBaselineYear(year)).toBe(target);
+  });
 });

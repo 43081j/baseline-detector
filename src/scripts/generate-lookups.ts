@@ -211,7 +211,7 @@ interface Lookups {
 
 // Folds the status of one compat path into a tsconfig target's entry. Limited
 // is sticky and clears the year, otherwise the year is the newest seen.
-function foldTsconfigTarget(
+function foldTSConfigTarget(
   [status, year, reason]: [BaselineStatus, number | null, string | null],
   compat: { baseline: boolean | 'high' | 'low'; baseline_low_date?: string },
   featureId: string,
@@ -282,7 +282,7 @@ function buildLookups(): Lookups {
           if (entry) {
             lookups.tsconfigTargets.set(
               target,
-              foldTsconfigTarget(entry, compat, featureId),
+              foldTSConfigTarget(entry, compat, featureId),
             );
           }
         }
@@ -363,6 +363,9 @@ export const statuses = new Map<string, [BaselineStatus, number | null]>(${seria
 
 // tsconfig target -> [baseline status, baseline low year, feature id which set the status]
 export const tsconfigTargets = new Map<string, [BaselineStatus, number | null, string | null]>(${serialize([...tsconfigTargets])});
+
+// tsconfig targets, oldest first, without aliases
+export const tsconfigTargetOrder: string[] = ${serialize(TSCONFIG_TARGETS.map(([target]) => target))};
 `;
 
 await writeFile(OUTPUT, output);

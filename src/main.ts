@@ -6,7 +6,7 @@ import { createTypeScriptContext } from './typescript.js';
 import type { TypeContext } from './typescript.js';
 import { detectorLang, detectors } from './detectors.js';
 import { type EmbeddedSource, extractEmbedded } from './embedded.js';
-import { statuses, tsconfigTargets } from './lookups.js';
+import { statuses, tsconfigTargetOrder, tsconfigTargets } from './lookups.js';
 import type {
   BaselineStatus,
   BaselineTarget,
@@ -291,7 +291,7 @@ export async function detectBaselineYear(
 
 // Looks up `compilerOptions.target` of a parsed tsconfig. `extends` isn't
 // followed, so a target inherited from another config isn't found.
-function lookupTsconfigTarget(
+function lookupTSConfigTarget(
   tsconfig: unknown,
 ): [BaselineStatus, number | null, string | null] | null {
   if (
@@ -313,15 +313,47 @@ function lookupTsconfigTarget(
   return tsconfigTargets.get(compilerOptions.target.toLowerCase()) ?? null;
 }
 
-export function detectBaselineTargetForTsconfig(
+export function detectBaselineTargetForTSConfig(
   tsconfig: unknown,
 ): BaselineTarget | null {
-  const entry = lookupTsconfigTarget(tsconfig);
+  const entry = lookupTSConfigTarget(tsconfig);
   return entry ? { status: entry[0], reason: entry[2] } : null;
 }
 
-export function detectBaselineYearForTsconfig(
+export function detectBaselineYearForTSConfig(
   tsconfig: unknown,
 ): number | null {
-  return lookupTsconfigTarget(tsconfig)?.[1] ?? null;
+  return lookupTSConfigTarget(tsconfig)?.[1] ?? null;
+}
+
+// The newest tsconfig target whose entry passes. Each target contains the
+// syntax of every older one, so the first failing target ends the walk.
+function newestTSConfigTarget(
+  passes: (entry: [BaselineStatus, number | null, string | null]) => boolean,
+): string | null {
+  let newest: string | null = null;
+  for (const target of tsconfigTargetOrder) {
+    const entry = tsconfigTargets.get(target);
+    if (!entry || !passes(entry)) break;
+    newest = target;
+  }
+  return newest;
+}
+
+export function detectTSConfigTargetForBaselineStatus(
+  status: 'high' | 'low',
+): string | null {
+  return newestTSConfigTarget(
+    ([targetStatus]) =>
+      targetStatus === 'high' || (status === 'low' && targetStatus === 'low'),
+  );
+}
+
+export function detectTSConfigTargetForBaselineYear(
+  year: number,
+): string | null {
+  return newestTSConfigTarget(
+    ([status, targetYear]) =>
+      status !== false && (targetYear === null || targetYear <= year),
+  );
 }
