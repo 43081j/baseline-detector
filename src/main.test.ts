@@ -256,6 +256,31 @@ describe('detectFeaturesForSource', () => {
     });
   });
 
+  it('detects features in style attributes', () => {
+    const result = detectFeaturesForSource(
+      '<div style="width: 1dvh"><p STYLE=\'width: 1dvh\'></p></div>',
+      { fileName: 'index.html' },
+    );
+    expect(byFile(result)).toEqual({
+      'index.html': [
+        {
+          id: 'viewport-unit-variants',
+          ranges: new Set([
+            [20, 23],
+            [43, 46],
+          ]),
+        },
+        {
+          id: 'width-height',
+          ranges: new Set([
+            [12, 17],
+            [35, 40],
+          ]),
+        },
+      ],
+    });
+  });
+
   it('deduplicates ranges emitted by multiple rules for the same feature', () => {
     const result = detectFeaturesForSource('a { color: #ff00ff80; }', {
       fileName: 'a.css',

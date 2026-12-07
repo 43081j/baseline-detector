@@ -89,6 +89,20 @@ describe('extractEmbedded', () => {
     ).toEqual([]);
   });
 
+  it('extracts style attributes as CSS', () => {
+    const source = `<div style="color: red"><p STYLE='a: b'></p><br style=c:d></div>`;
+
+    expect(extractEmbedded(source)).toEqual([
+      { code: 'color: red;', lang: Lang.Css, range: [12, 22] },
+      { code: 'a: b;', lang: Lang.Css, range: [34, 38] },
+      { code: 'c:d;', lang: Lang.Css, range: [54, 57] },
+    ]);
+  });
+
+  it('skips bound style attributes', () => {
+    expect(extractEmbedded('<p :style="{ a: b }"></p>')).toEqual([]);
+  });
+
   it('extracts scripts and styles in document order', () => {
     const source = '<style>a {}</style><script>const a = 1;</script>';
 
