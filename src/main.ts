@@ -6,19 +6,29 @@ import { createTypeScriptContext } from './typescript.js';
 import type { TypeContext } from './typescript.js';
 import { detectorLang, detectors } from './detectors.js';
 import { type EmbeddedSource, extractEmbedded } from './embedded.js';
-import { statuses, tsconfigTargetOrder, tsconfigTargets } from './lookups.js';
+import { tsconfigTargetOrder, tsconfigTargets } from './lookups.js';
+import { baselineStatusOf, yearOf } from './statuses.js';
 import type {
-  BaselineStatus,
   BaselineTarget,
   DetectOptions,
   DetectSourceOptions,
   Range,
   Feature,
   FeatureMap,
+  BaselineStatus,
 } from './types.js';
 import type { Emitter } from './detection/detector.js';
 
-export type * from './types.js';
+export type {
+  BaselineStatus,
+  BaselineTarget,
+  DetectOptions,
+  DetectSourceOptions,
+  Feature,
+  FeatureMap,
+  Range,
+} from './types.js';
+export { baselineStatusOf, yearOf } from './statuses.js';
 
 const SOURCE_GLOBS = [
   '**/*.js',
@@ -216,14 +226,6 @@ function collectFeatureIds(input: FeatureMap): Set<string> {
     }
   }
   return all;
-}
-
-export function baselineStatusOf(featureId: string): BaselineStatus | null {
-  return statuses.get(featureId)?.[0] ?? null;
-}
-
-export function yearOf(featureId: string): number | null {
-  return statuses.get(featureId)?.[1] ?? null;
 }
 
 export function detectBaselineTargetForFeatures(

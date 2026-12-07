@@ -1,5 +1,8 @@
 import type { Rule, SgNode } from '@ast-grep/napi';
-import { rangeOf, type Detector } from './detector.js';
+import type { CssLookups, DetectorLang } from '../types.js';
+import { CSS_RULES } from './css-rules.js';
+import { createRuleDetectors, rangeOf, type Detector } from './detector.js';
+import { withFallbackGuards } from './guards/css.js';
 
 const AT_RULE: Rule = {
   any: [
@@ -41,25 +44,6 @@ const DESCRIPTOR: Rule = {
   },
 };
 
-export interface CssLookups {
-  // property name -> feature id
-  properties: Map<string, string>;
-  // property name -> value keyword -> feature id
-  propertyKeywords: Map<string, Map<string, string>>;
-  // keyword valid in any property -> feature id
-  globalKeywords: Map<string, string>;
-  // pseudo-class or pseudo-element name -> feature id
-  selectors: Map<string, string>;
-  // at-rule name -> feature id
-  atRules: Map<string, string>;
-  // at-rule name -> descriptor or media/container feature name -> feature id
-  atRuleDescriptors: Map<string, Map<string, string>>;
-  // function name -> feature id
-  functions: Map<string, string>;
-  // unit -> feature id
-  units: Map<string, string>;
-}
-
 export function createCssLookups(): CssLookups {
   return {
     properties: new Map(),
@@ -96,8 +80,16 @@ function lookupDetector(rule: Rule, lookup: Map<string, string>): Detector {
   };
 }
 
-export function createCssDetectors(lookups: CssLookups): Detector[] {
-  return [
+export function createCssDetectors(
+  lookups: CssLookups,
+  ruleFeatures: [
+    featureLang: DetectorLang,
+    compatPath: string,
+    featureId: string,
+  ][],
+): Detector[] {
+  return withFallbackGuards([
+    ...createRuleDetectors('css', CSS_RULES, ruleFeatures),
     // Properties, e.g. `gap` in `gap: 1rem`
     lookupDetector(
       {
@@ -203,5 +195,5 @@ export function createCssDetectors(lookups: CssLookups): Detector[] {
     lookupDetector({ kind: 'function_name' }, lookups.functions),
     // Units, e.g. `dvh` in `100dvh`
     lookupDetector({ kind: 'unit' }, lookups.units),
-  ];
+  ]);
 }

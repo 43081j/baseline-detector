@@ -1,9 +1,6 @@
 import type { Rule, SgNode } from '@ast-grep/napi';
 import type { TypeContext } from '../typescript.js';
-import type { Range } from '../types.js';
-
-// Note that `js` means ts, js, tsx, jsx
-export type DetectorLang = 'js' | 'css';
+import type { DetectorLang, Range } from '../types.js';
 
 export type Emitter = (featureId: string, range: Range) => void;
 
@@ -16,4 +13,27 @@ export interface Detector {
 export function rangeOf(node: SgNode): Range {
   const r = node.range();
   return [r.start.index, r.end.index];
+}
+
+export function createRuleDetectors(
+  lang: DetectorLang,
+  rules: Map<string, Rule>,
+  ruleFeatures: [
+    featureLang: DetectorLang,
+    compatPath: string,
+    featureId: string,
+  ][],
+): Detector[] {
+  const detectors: Detector[] = [];
+  for (const [featureLang, compatPath, featureId] of ruleFeatures) {
+    const rule = featureLang === lang ? rules.get(compatPath) : undefined;
+    if (rule) {
+      detectors.push({
+        lang,
+        rule,
+        visit: (node, emit) => emit(featureId, rangeOf(node)),
+      });
+    }
+  }
+  return detectors;
 }
