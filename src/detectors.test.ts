@@ -414,6 +414,73 @@ const guardCases: Array<{ name: string; code: string; expected: string[] }> = [
   },
 ];
 
+const typedGuardCases: Array<{
+  name: string;
+  code: string;
+  expected: string[];
+}> = [
+  {
+    name: 'a member expression truthy guard',
+    code: 'const s = "x"; if (s.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a prototype member expression guard',
+    code: 'const s = "x"; if (String.prototype.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'strings'],
+  },
+  {
+    name: 'a member expression guard on the left of &&',
+    code: 'const s = "x"; s.replaceAll && s.replaceAll("a", "b");',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a member expression check on the right of &&',
+    code: 'const s = "x"; a && s.replaceAll;',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a member expression call on the right of &&',
+    code: 'const s = "x"; a && s.replaceAll("a", "b");',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a member expression guard combined with &&',
+    code: 'const s = "x"; if (a && s.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'an optional member expression call',
+    code: 'const s = "x"; s.replaceAll?.("a", "b");',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a member expression with an optional receiver',
+    code: 'const s = "x"; s?.replaceAll("a", "b");',
+    expected: ['let-const', 'object-object', 'string-replaceall'],
+  },
+  {
+    name: 'a negated member expression guard',
+    code: 'const s = "x"; if (!s.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a member expression guard combined with ||',
+    code: 'const s = "x"; if (a || s.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a usage in the else branch of a member expression guard',
+    code: 'const s = "x"; if (s.replaceAll) {} else { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a member expression guard for a different member',
+    code: 'const s = "x"; if (s.at) { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+];
+
 const cssCases: Array<{ name: string; code: string; expected: string[] }> = [
   {
     name: 'a property',
@@ -703,6 +770,11 @@ describe('detectors', () => {
 
   it.each(guardCases)('handles $name', ({ code, expected }) => {
     expect(detect(code, Lang.JavaScript, null)).toEqual(expected);
+  });
+
+  it.each(typedGuardCases)('handles $name with types', ({ code, expected }) => {
+    const types = makeTypeContext(code);
+    expect(detect(code, Lang.TypeScript, types)).toEqual(expected);
   });
 
   it.each(cssCases)('detects CSS $name', ({ code, expected }) => {
