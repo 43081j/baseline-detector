@@ -33,6 +33,19 @@ export const CSS_RULES = new Map<string, Rule>([
       ],
     },
   ],
+  // TODO (jg): when tree sitter can parse these, drop this and turn
+  // it into a structured rule.
+  [
+    'at-rules.media.range_syntax',
+    {
+      kind: 'ERROR',
+      regex: '^[<>=]',
+      inside: {
+        kind: 'parenthesized_query',
+        inside: { kind: 'media_statement', stopBy: 'end' },
+      },
+    },
+  ],
   ['selectors.attribute', { kind: 'attribute_selector' }],
   ['selectors.child', { kind: 'child_selector' }],
   ['selectors.class', { kind: 'class_selector' }],
