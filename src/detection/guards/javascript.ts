@@ -114,7 +114,11 @@ function isOptionalCallee(node: SgNode): boolean {
   if (!parent?.is('call_expression')) return false;
   return (
     parent.field('function')?.id() === node.id() &&
-    parent.children().some((child) => child.kind() === '?.')
+    parent
+      .children()
+      .some(
+        (child) => child.kind() === '?.' || child.kind() === 'optional_chain',
+      )
   );
 }
 

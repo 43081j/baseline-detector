@@ -452,7 +452,7 @@ const typedGuardCases: Array<{
   {
     name: 'an optional member expression call',
     code: 'const s = "x"; s.replaceAll?.("a", "b");',
-    expected: ['let-const'],
+    expected: ['let-const', 'object-object'],
   },
   {
     name: 'a member expression with an optional receiver',
@@ -776,6 +776,14 @@ describe('detectors', () => {
     const types = makeTypeContext(code);
     expect(detect(code, Lang.TypeScript, types)).toEqual(expected);
   });
+
+  it.each(typedGuardCases)(
+    'handles $name with types in JS',
+    ({ code, expected }) => {
+      const types = makeTypeContext(code);
+      expect(detect(code, Lang.JavaScript, types)).toEqual(expected);
+    },
+  );
 
   it.each(cssCases)('detects CSS $name', ({ code, expected }) => {
     expect(detect(code, Lang.Css, null)).toEqual(expected);
