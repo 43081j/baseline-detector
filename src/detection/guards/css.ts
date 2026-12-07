@@ -13,24 +13,18 @@ function sameRange(node: SgNode, [start, end]: Range): boolean {
   return range.start.index === start && range.end.index === end;
 }
 
-// The ids of features `detectors` find in `root`, skipping ranges `skip`
-// rejects.
-function featuresOf(
-  root: SgNode,
+// Runs `detectors` over `node` and its descendants.
+function detectFeaturesOfNode(
+  node: SgNode,
   detectors: Detector[],
-  skip: (range: Range) => boolean = () => false,
-): Set<string> {
-  const found = new Set<string>();
-  const emit: Emitter = (featureId, range) => {
-    if (!skip(range)) found.add(featureId);
-  };
+  emit: Emitter,
+): void {
   for (const { rule, visit } of detectors) {
-    if (root.matches({ rule })) visit(root, emit, null);
-    for (const node of root.findAll({ rule })) {
-      if (node.id() !== root.id()) visit(node, emit, null);
+    if (node.matches({ rule })) visit(node, emit, null);
+    for (const child of node.findAll({ rule })) {
+      if (child.id() !== node.id()) visit(child, emit, null);
     }
   }
-  return found;
 }
 
 // The ids of features `detectors` find in the value of `declaration`.
@@ -39,9 +33,11 @@ function valueFeaturesOf(
   property: SgNode,
   detectors: Detector[],
 ): Set<string> {
-  return featuresOf(declaration, detectors, (range) =>
-    sameRange(property, range),
-  );
+  const found = new Set<string>();
+  detectFeaturesOfNode(declaration, detectors, (featureId, range) => {
+    if (!sameRange(property, range)) found.add(featureId);
+  });
+  return found;
 }
 
 function isFallbackFor(featureId: string, fallback: Set<string>): boolean {
@@ -125,7 +121,7 @@ function supportedFeaturesOf(
       ? root.find({ rule: { kind: 'declaration' } })
       : root.find({ rule: { kind: 'selectors' } });
     if (!block) continue;
-    for (const id of featuresOf(block, detectors)) found.add(id);
+    detectFeaturesOfNode(block, detectors, (featureId) => found.add(featureId));
   }
   return found;
 }
