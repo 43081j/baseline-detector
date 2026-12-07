@@ -1,5 +1,5 @@
 import { parse, Lang } from '@ast-grep/napi';
-import type { SgNode } from '@ast-grep/napi';
+import type { Rule, SgNode } from '@ast-grep/napi';
 import { rangeOf } from './detection/detector.js';
 import type { Range } from './types.js';
 
@@ -35,9 +35,19 @@ function isCssStyle(element: SgNode): boolean {
   return lang === undefined || lang === 'css';
 }
 
-// Extracts the contents of every `<script>` and `<style>` block in an
-// HTML-like document, such as an HTML page, a Vue component or a Svelte
-// component.
+// The value of a `style` attribute
+const STYLE_ATTRIBUTE_VALUE: Rule = {
+  kind: 'attribute_value',
+  inside: {
+    kind: 'attribute',
+    stopBy: 'end',
+    has: { kind: 'attribute_name', regex: '(?i)^style$' },
+  },
+};
+
+// Extracts the contents of every `<script>` and `<style>` block, and every
+// `style` attribute, in an HTML-like document, such as an HTML page, a Vue
+// component or a Svelte component.
 export function extractEmbedded(source: string): EmbeddedSource[] {
   const root = parse(Lang.Html, source).root();
   const sources: EmbeddedSource[] = [];
@@ -53,6 +63,10 @@ export function extractEmbedded(source: string): EmbeddedSource[] {
     } else if (isCssStyle(element)) {
       sources.push({ code: rawText.text(), lang: Lang.Css, range });
     }
+  }
+  // Emit each value as its own CSS source
+  for (const value of root.findAll({ rule: STYLE_ATTRIBUTE_VALUE })) {
+    sources.push({ code: `${value.text()};`, lang: Lang.Css, range: rangeOf(value) });
   }
   return sources;
 }
