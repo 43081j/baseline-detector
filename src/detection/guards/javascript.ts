@@ -1,4 +1,7 @@
 import type { SgNode, NapiConfig, Rule } from '@ast-grep/napi';
+import type { JsLookups } from '../../types.js';
+import type { TypeContext } from '../../typescript.js';
+import { featureOfMemberExpression } from '../features.js';
 
 const GLOBAL_OBJECTS = '^(globalThis|window|self)$';
 
@@ -59,8 +62,11 @@ function isTruthyCheck(node: SgNode, root: SgNode): boolean {
   return false;
 }
 
-export function isGuarded(node: SgNode, name: string): boolean {
-  const rule = isGuardRule(name);
+/** True if `node` is in a branch that only runs when a condition passes `isGuard`. */
+function isGuardedBy(
+  node: SgNode,
+  isGuard: (condition: SgNode) => boolean,
+): boolean {
   let child = node;
   for (const ancestor of node.ancestors()) {
     // if (guard) { node }
@@ -69,15 +75,7 @@ export function isGuarded(node: SgNode, name: string): boolean {
       ancestor.field('consequence')?.id() === child.id()
     ) {
       const condition = ancestor.field('condition');
-      // If the condition contains a guard for this name that ends up
-      // truthy, then the node is guarded by that condition.
-      if (
-        condition
-          ?.findAll(rule)
-          .some((guard) => isTruthyCheck(guard, condition))
-      ) {
-        return true;
-      }
+      if (condition && isGuard(condition)) return true;
     }
     // `guard && node`
     if (
@@ -86,11 +84,75 @@ export function isGuarded(node: SgNode, name: string): boolean {
       ancestor.field('right')?.id() === child.id()
     ) {
       const left = ancestor.field('left');
-      if (left?.findAll(rule).some((guard) => isTruthyCheck(guard, left))) {
-        return true;
-      }
+      if (left && isGuard(left)) return true;
     }
     child = ancestor;
+  }
+  return false;
+}
+
+/** True if `node` is itself truthy-checked, e.g. `if (str.endsWith)` or `a && str.endsWith`. */
+function isGuardCheck(node: SgNode): boolean {
+  let child = node;
+  for (const ancestor of node.ancestors()) {
+    if (
+      (ancestor.is('if_statement') &&
+        ancestor.field('condition')?.id() === child.id()) ||
+      (ancestor.is('binary_expression') &&
+        ancestor.field('operator')?.text() === '&&')
+    ) {
+      return isTruthyCheck(node, child);
+    }
+    child = ancestor;
+  }
+  return false;
+}
+
+/** True if `node` is the callee of an optional call, e.g. `str.endsWith?.()`. */
+function isOptionalCallee(node: SgNode): boolean {
+  const parent = node.parent();
+  if (!parent?.is('call_expression')) return false;
+  return (
+    parent.field('function')?.id() === node.id() &&
+    parent
+      .children()
+      .some(
+        (child) => child.kind() === '?.' || child.kind() === 'optional_chain',
+      )
+  );
+}
+
+export function isGuarded(
+  node: SgNode,
+  lookups: JsLookups,
+  types: TypeContext | null,
+): boolean {
+  // e.g. `if ('fetch' in globalThis) { fetch() }`
+  if (node.is('identifier')) {
+    const rule = isGuardRule(node.text());
+    // if the condition truthy-checks a guard for this name, it is guarded
+    return isGuardedBy(node, (condition) =>
+      condition.findAll(rule).some((guard) => isTruthyCheck(guard, condition)),
+    );
+  }
+  // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
+  if (node.is('member_expression') && types) {
+    // str.endsWith?.() is an optional callee
+    // if (str.endsWith) is a guard check
+    if (isOptionalCallee(node) || isGuardCheck(node)) return true;
+    const featureId = featureOfMemberExpression(node, lookups, types);
+    if (!featureId) return false;
+    // otherwise, check if the node is guarded by a truthy check of the same feature
+    // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
+    return isGuardedBy(node, (condition) =>
+      condition
+        .findAll({ rule: { kind: 'member_expression' } })
+        .some(
+          (guard) =>
+            isTruthyCheck(guard, condition) &&
+            featureOfMemberExpression(guard, lookups, types) === featureId,
+        ),
+    );
   }
   return false;
 }

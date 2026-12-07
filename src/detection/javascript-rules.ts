@@ -1,7 +1,15 @@
 import type { Rule } from '@ast-grep/napi';
 
 export const JAVASCRIPT_RULES = new Map<string, Rule>([
-  ['operators.optional_chaining', { kind: 'optional_chain' }],
+  [
+    'operators.optional_chaining',
+    {
+      any: [
+        { kind: 'optional_chain' },
+        { regex: '^\\?\\.$', inside: { kind: 'call_expression' } },
+      ],
+    },
+  ],
   ['operators.nullish_coalescing', { pattern: '$A ?? $B' }],
   ['operators.nullish_coalescing_assignment', { pattern: '$A ??= $B' }],
   ['operators.logical_or_assignment', { pattern: '$A ||= $B' }],
