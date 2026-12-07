@@ -82,7 +82,11 @@ function lookupDetector(rule: Rule, lookup: Map<string, string>): Detector {
 
 export function createCssDetectors(
   lookups: CssLookups,
-  ruleFeatures: [DetectorLang, string, string][],
+  ruleFeatures: [
+    featureLang: DetectorLang,
+    compatPath: string,
+    featureId: string,
+  ][],
 ): Detector[] {
   return withFallbackGuards([
     ...createRuleDetectors('css', CSS_RULES, ruleFeatures),

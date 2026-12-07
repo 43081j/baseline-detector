@@ -18,7 +18,11 @@ export function rangeOf(node: SgNode): Range {
 export function createRuleDetectors(
   lang: DetectorLang,
   rules: Map<string, Rule>,
-  ruleFeatures: [DetectorLang, string, string][],
+  ruleFeatures: [
+    featureLang: DetectorLang,
+    compatPath: string,
+    featureId: string,
+  ][],
 ): Detector[] {
   const detectors: Detector[] = [];
   for (const [featureLang, compatPath, featureId] of ruleFeatures) {

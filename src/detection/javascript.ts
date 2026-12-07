@@ -6,7 +6,11 @@ import { JAVASCRIPT_RULES } from './javascript-rules.js';
 
 export function createJsDetectors(
   { globals, members, statics }: JsLookups,
-  ruleFeatures: [DetectorLang, string, string][],
+  ruleFeatures: [
+    featureLang: DetectorLang,
+    compatPath: string,
+    featureId: string,
+  ][],
 ): Detector[] {
   return [
     ...createRuleDetectors('js', JAVASCRIPT_RULES, ruleFeatures),
