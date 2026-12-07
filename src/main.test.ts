@@ -263,6 +263,15 @@ describe('detectFeaturesForSource', () => {
     );
     expect(byFile(result)).toEqual({
       'index.html': [
+        { id: 'div', ranges: new Set([[1, 4]]) },
+        { id: 'p', ranges: new Set([[26, 27]]) },
+        {
+          id: 'style-attr',
+          ranges: new Set([
+            [5, 10],
+            [28, 33],
+          ]),
+        },
         {
           id: 'viewport-unit-variants',
           ranges: new Set([
@@ -279,6 +288,39 @@ describe('detectFeaturesForSource', () => {
         },
       ],
     });
+  });
+
+  it('detects HTML elements and attributes', () => {
+    const result = detectFeaturesForSource(
+      '<dialog popover><img loading="lazy"></dialog>',
+      { fileName: 'index.html' },
+    );
+    expect(byFile(result)['index.html']).toEqual([
+      { id: 'dialog', ranges: new Set([[1, 7]]) },
+      { id: 'img', ranges: new Set([[17, 20]]) },
+      { id: 'loading-lazy', ranges: new Set([[21, 28]]) },
+      { id: 'popover', ranges: new Set([[8, 15]]) },
+    ]);
+  });
+
+  it('detects HTML elements and attributes case-insensitively', () => {
+    const result = detectFeaturesForSource('<DIALOG POPOVER></DIALOG>', {
+      fileName: 'index.html',
+    });
+    expect(byFile(result)['index.html']).toEqual([
+      { id: 'dialog', ranges: new Set([[1, 7]]) },
+      { id: 'popover', ranges: new Set([[8, 15]]) },
+    ]);
+  });
+
+  it('skips the top-level blocks of a component', () => {
+    const result = detectFeaturesForSource(
+      '<template><template></template></template><script lang="ts"></script><style></style>',
+      { fileName: 'App.vue' },
+    );
+    expect(byFile(result)['App.vue']).toEqual([
+      { id: 'template', ranges: new Set([[11, 19]]) },
+    ]);
   });
 
   it('deduplicates ranges emitted by multiple rules for the same feature', () => {

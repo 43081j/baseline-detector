@@ -150,6 +150,7 @@ function detectInFile(
   };
 
   if (isEmbedded(file)) {
+    runDetectors(Lang.Html, source, null, emit);
     for (const embedded of extractEmbedded(source)) {
       runDetectors(
         embedded.lang,
