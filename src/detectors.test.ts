@@ -217,7 +217,7 @@ const typedCases: Array<{ name: string; code: string; expected: string[] }> = [
   {
     name: 'Function.prototype.call on a class',
     code: 'class A {} A.call;',
-    expected: ['functions'],
+    expected: ['class-syntax', 'functions'],
   },
   {
     name: 'Function.prototype.bind accessed on Function',
