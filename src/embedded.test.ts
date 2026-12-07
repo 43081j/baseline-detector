@@ -99,6 +99,19 @@ describe('extractEmbedded', () => {
     ]);
   });
 
+  it('decodes character references in style attributes', () => {
+    const source =
+      '<p style="a: &quot;b&#34;c&#x22;&lt;&unknown;&#0;&amp"></p>';
+
+    expect(extractEmbedded(source)).toEqual([
+      {
+        code: 'a: "     b"    c"     <   &unknown;&#0;&amp;',
+        lang: Lang.Css,
+        range: [10, 53],
+      },
+    ]);
+  });
+
   it('skips bound style attributes', () => {
     expect(extractEmbedded('<p :style="{ a: b }"></p>')).toEqual([]);
   });

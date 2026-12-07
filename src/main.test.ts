@@ -313,6 +313,17 @@ describe('detectFeaturesForSource', () => {
     ]);
   });
 
+  it('detects features after character references in style attributes', () => {
+    const result = detectFeaturesForSource(
+      '<p style="font-family: &quot;a&quot;; width: 1dvh"></p>',
+      { fileName: 'index.html' },
+    );
+    expect(byFile(result)['index.html']).toContainEqual({
+      id: 'viewport-unit-variants',
+      ranges: new Set([[46, 49]]),
+    });
+  });
+
   it('skips the top-level blocks of a component', () => {
     const result = detectFeaturesForSource(
       '<template><template></template></template><script lang="ts"></script><style></style>',

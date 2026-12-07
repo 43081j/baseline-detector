@@ -45,6 +45,38 @@ const STYLE_ATTRIBUTE_VALUE: Rule = {
   },
 };
 
+const NAMED_CHARACTER_REFERENCES: Record<string, string> = {
+  amp: '&',
+  apos: "'",
+  gt: '>',
+  lt: '<',
+  quot: '"',
+};
+
+// Decodes character references, e.g. `&quot;`. Each is padded with space
+// to its original length so ranges still work.
+function decodeCharacterReferences(value: string): string {
+  return value.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi,
+    (reference, decimal?: string, hex?: string, name?: string) => {
+      let decoded: string | undefined;
+      if (name !== undefined) {
+        decoded = NAMED_CHARACTER_REFERENCES[name];
+      } else {
+        const codePoint =
+          decimal !== undefined ? Number(decimal) : parseInt(hex!, 16);
+        // within unicode range
+        if (codePoint > 0 && codePoint <= 0x10ffff) {
+          decoded = String.fromCodePoint(codePoint);
+        }
+      }
+      return decoded === undefined
+        ? reference
+        : decoded.padEnd(reference.length, ' ');
+    },
+  );
+}
+
 // Extracts the contents of every `<script>` and `<style>` block, and every
 // `style` attribute, in an HTML-like document, such as an HTML page, a Vue
 // component or a Svelte component.
@@ -67,7 +99,7 @@ export function extractEmbedded(source: string): EmbeddedSource[] {
   // Emit each value as its own CSS source
   for (const value of root.findAll({ rule: STYLE_ATTRIBUTE_VALUE })) {
     sources.push({
-      code: `${value.text()};`,
+      code: `${decodeCharacterReferences(value.text())};`,
       lang: Lang.Css,
       range: rangeOf(value),
     });
