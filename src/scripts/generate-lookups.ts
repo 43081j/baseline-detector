@@ -14,6 +14,18 @@ import type { BaselineStatus } from '../types.ts';
 
 const OUTPUT = new URL('../../src/lookups.ts', import.meta.url);
 
+// Must match the node version used by the `lookups` job in
+// `.github/workflows/main.yml`, since the lookups depend on which globals
+// the running node version exposes.
+const REQUIRED_NODE_VERSION = '26.14.0';
+
+if (process.versions.node !== REQUIRED_NODE_VERSION) {
+  throw new Error(
+    `generate-lookups must be run with node ${REQUIRED_NODE_VERSION} ` +
+      `(current: ${process.versions.node})`,
+  );
+}
+
 // Groups in `css.types.<group>.<name>` paths where each `<name>` is a CSS
 // function, e.g. `color-mix` in `css.types.color.color-mix`.
 const CSS_FUNCTION_GROUPS = new Set([
@@ -51,21 +63,77 @@ const upsertMap = <TKey, TValue>(
   return existing;
 };
 
+const STATIC_SUFFIX = '_static';
+const STATIC_MEMBER = 1;
+const INSTANCE_MEMBER = 2;
+const BOTH_MEMBER = 3;
+
+function isStaticOrInstanceMember(type: string, member: string): number {
+  // `TypedArray` is the abstract `%TypedArray%`, which isn't a global
+  const value: unknown =
+    type === 'TypedArray'
+      ? Object.getPrototypeOf(Int8Array)
+      : Reflect.get(globalThis, type);
+  if (typeof value === 'object' && value !== null) {
+    return INSTANCE_MEMBER;
+  }
+  if (typeof value !== 'function') {
+    return BOTH_MEMBER;
+  }
+
+  const prototype: unknown = value.prototype;
+  let kind = Object.hasOwn(value, member) ? STATIC_MEMBER : 0;
+  // `Function.prototype` is itself a function
+  if (
+    ((typeof prototype === 'object' && prototype !== null) ||
+      typeof prototype === 'function') &&
+    member in prototype
+  ) {
+    kind |= INSTANCE_MEMBER;
+  }
+  return kind || BOTH_MEMBER;
+}
+
+function addJsMember(
+  map: Map<string, Map<string, string>>,
+  type: string,
+  member: string,
+  featureId: string,
+): void {
+  upsertMap(upsertMap(map, type, new Map<string, string>()), member, featureId);
+}
+
 function addJsCompat(
   lookups: JsLookups,
   leaf: string[],
   featureId: string,
+  builtin: boolean,
 ): void {
   const [type, member, extra] = leaf;
   if (type && !member) {
     upsertMap(lookups.globals, type, featureId);
-  } else if (type && member && !extra) {
-    const memberMap = upsertMap(
-      lookups.members,
-      type,
-      new Map<string, string>(),
-    );
-    upsertMap(memberMap, member, featureId);
+    return;
+  }
+  if (!type || !member || extra) return;
+
+  // API statics are suffixed, e.g. `AbortSignal.any_static`
+  if (member.endsWith(STATIC_SUFFIX)) {
+    const name = member.slice(0, -STATIC_SUFFIX.length);
+    addJsMember(lookups.statics, type, name, featureId);
+    return;
+  }
+  if (!builtin) {
+    addJsMember(lookups.members, type, member, featureId);
+    return;
+  }
+
+  const memberType = isStaticOrInstanceMember(type, member);
+
+  if (memberType & STATIC_MEMBER) {
+    addJsMember(lookups.statics, type, member, featureId);
+  }
+  if (memberType & INSTANCE_MEMBER) {
+    addJsMember(lookups.members, type, member, featureId);
   }
 }
 
@@ -166,7 +234,7 @@ function foldTSConfigTarget(
 
 function buildLookups(): Lookups {
   const lookups: Lookups = {
-    js: { globals: new Map(), members: new Map() },
+    js: { globals: new Map(), members: new Map(), statics: new Map() },
     css: createCssLookups(),
     ruleFeatures: [],
     statuses: new Map(),
@@ -224,10 +292,10 @@ function buildLookups(): Lookups {
 
       if (segments[0] === 'api') {
         // api.* paths, e.g. `api.fetch`.
-        addJsCompat(lookups.js, segments.slice(1), featureId);
+        addJsCompat(lookups.js, segments.slice(1), featureId, false);
       } else if (segments[0] === 'javascript' && segments[1] === 'builtins') {
         // javascript.builtins.* paths, e.g. `javascript.builtins.Promise`.
-        addJsCompat(lookups.js, segments.slice(2), featureId);
+        addJsCompat(lookups.js, segments.slice(2), featureId, true);
       } else if (segments[0] === 'javascript') {
         if (JAVASCRIPT_RULES.has(rest)) {
           lookups.ruleFeatures.push(['js', rest, featureId]);
