@@ -12,7 +12,9 @@ export type { DetectorLang } from './types.js';
 export const detectors: Detector[] = [
   ...createJsDetectors(js, ruleFeatures),
   ...createCssDetectors(css, ruleFeatures),
-  ...createHtmlDetectors(html),
+  ...createHtmlDetectors(html, 'html'),
+  ...createHtmlDetectors(html, 'vue'),
+  ...createHtmlDetectors(html, 'svelte'),
 ];
 
 export function detectorLang(lang: Lang): DetectorLang {

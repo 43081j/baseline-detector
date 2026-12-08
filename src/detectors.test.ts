@@ -14,9 +14,9 @@ function detect(
 ): string[] {
   const root = parse(lang, source).root();
   const found = new Set<string>();
-  const targetLang = detectorLang(lang);
+  const sourceLang = detectorLang(lang);
   for (const detector of detectors) {
-    if (detector.lang !== targetLang) continue;
+    if (detector.lang !== sourceLang) continue;
     const { rule, visit } = detector;
     for (const node of root.findAll({ rule })) {
       visit(node, (id) => found.add(id), types);

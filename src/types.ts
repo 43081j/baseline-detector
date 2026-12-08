@@ -28,8 +28,11 @@ export interface Feature {
 
 export type FeatureMap = Map<string, Set<Feature>>;
 
+// Languages parsed as HTML
+export type HtmlLang = 'html' | 'vue' | 'svelte';
+
 // Note that `js` means ts, js, tsx, jsx
-export type DetectorLang = 'js' | 'css' | 'html';
+export type DetectorLang = 'js' | 'css' | HtmlLang;
 
 export interface HtmlLookups {
   // element name -> feature id

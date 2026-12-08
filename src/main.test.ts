@@ -313,13 +313,45 @@ describe('detectFeaturesForSource', () => {
     ]);
   });
 
-  it('skips the top-level blocks of a component', () => {
+  it('detects top-level blocks of an HTML document', () => {
     const result = detectFeaturesForSource(
-      '<template><template></template></template><script lang="ts"></script><style></style>',
+      '<template></template><script></script>',
+      { fileName: 'index.html' },
+    );
+    expect(byFile(result)['index.html']).toEqual([
+      { id: 'script', ranges: new Set([[22, 28]]) },
+      { id: 'template', ranges: new Set([[1, 9]]) },
+    ]);
+  });
+
+  it('skips the top-level blocks of a vue component', () => {
+    const result = detectFeaturesForSource(
+      '<template><template></template></template><script lang="ts"></script><style></style><i18n></i18n>',
       { fileName: 'App.vue' },
     );
     expect(byFile(result)['App.vue']).toEqual([
       { id: 'template', ranges: new Set([[11, 19]]) },
+    ]);
+  });
+
+  it('skips the top-level blocks of a svelte component', () => {
+    const result = detectFeaturesForSource(
+      '<script></script><style></style><template></template>',
+      { fileName: 'App.svelte' },
+    );
+    expect(byFile(result)['App.svelte']).toEqual([
+      { id: 'template', ranges: new Set([[33, 41]]) },
+    ]);
+  });
+
+  it('skips components in a component language', () => {
+    const result = detectFeaturesForSource(
+      '<template><Dialog popover></Dialog><dialog popover></dialog></template>',
+      { fileName: 'App.vue' },
+    );
+    expect(byFile(result)['App.vue']).toEqual([
+      { id: 'dialog', ranges: new Set([[36, 42]]) },
+      { id: 'popover', ranges: new Set([[43, 50]]) },
     ]);
   });
 
