@@ -1,7 +1,8 @@
 import { parse, Lang } from '@ast-grep/napi';
-import { glob, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import ignore from 'ignore';
+import { glob } from 'tinyglobby';
 import { createTypeScriptContext } from './typescript.js';
 import type { TypeContext } from './typescript.js';
 import { detectorLang, detectors } from './detectors.js';
@@ -99,15 +100,13 @@ async function getSourceFiles(cwd: string): Promise<string[]> {
     // no .gitignore, forget about it
   }
 
-  const files: string[] = [];
-  for await (const rel of glob(SOURCE_GLOBS, {
+  const files = await glob(SOURCE_GLOBS, {
     cwd: dir,
-    exclude: (name) =>
-      ignorer.ignores(path.relative(cwd, path.resolve(dir, name))),
-  })) {
-    files.push(path.resolve(dir, rel));
-  }
-  return files;
+    absolute: true,
+    expandDirectories: false,
+    ignore: ['**/node_modules/**', '**/.git/**'],
+  });
+  return files.filter((file) => !ignorer.ignores(path.relative(cwd, file)));
 }
 
 function runDetectors(

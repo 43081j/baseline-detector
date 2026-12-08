@@ -59,7 +59,8 @@
   },
   "dependencies": {
     "@ast-grep/napi": "^0.51.3",
-    "ignore": "^7.0.17"
+    "ignore": "^7.0.17",
+    "tinyglobby": "^0.2.17"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"
