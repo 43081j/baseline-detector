@@ -475,6 +475,51 @@ const typedGuardCases: Array<{
     expected: ['let-const', 'string-replaceall'],
   },
   {
+    name: 'a typeof function member expression guard',
+    code: 'const s = "x"; if (typeof s.replaceAll === "function") { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a reversed typeof function member expression guard',
+    code: 'const s = "x"; if ("function" === typeof s.replaceAll) { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a typeof not undefined member expression guard',
+    code: 'const s = "x"; if (typeof s.replaceAll !== "undefined") { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a typeof prototype member expression guard',
+    code: 'const s = "x"; if (typeof String.prototype.replaceAll === "function") { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'strings'],
+  },
+  {
+    name: 'a typeof member expression guard combined with &&',
+    code: 'const s = "x"; if (a && typeof s.replaceAll === "function") { s.replaceAll("a", "b"); }',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a typeof member expression guard on the left of &&',
+    code: 'const s = "x"; typeof s.replaceAll === "function" && s.replaceAll("a", "b");',
+    expected: ['let-const'],
+  },
+  {
+    name: 'a typeof undefined member expression check',
+    code: 'const s = "x"; if (typeof s.replaceAll === "undefined") { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a negated typeof member expression guard',
+    code: 'const s = "x"; if (!(typeof s.replaceAll === "function")) { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a typeof member expression compared to another type',
+    code: 'const s = "x"; if (typeof s.replaceAll === "string") { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
     name: 'a member expression guard for a different member',
     code: 'const s = "x"; if (s.at) { s.replaceAll("a", "b"); }',
     expected: ['let-const', 'string-replaceall'],

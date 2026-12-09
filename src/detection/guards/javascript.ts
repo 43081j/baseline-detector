@@ -62,6 +62,43 @@ function isTruthyCheck(node: SgNode, root: SgNode): boolean {
   return false;
 }
 
+/** Returns the `typeof` expression if `node` is its operand, e.g. `typeof str.endsWith`. */
+function typeofExpressionOf(node: SgNode): SgNode | undefined {
+  const parent = node.parent();
+  if (
+    parent?.is('unary_expression') &&
+    parent.field('operator')?.text() === 'typeof' &&
+    parent.field('argument')?.id() === node.id()
+  ) {
+    return parent;
+  }
+  return undefined;
+}
+
+/**
+ * If `node` is the operand of a typeof existence check, returns the
+ * comparison, e.g. `typeof str.endsWith === 'function'` or
+ * `typeof str.endsWith !== 'undefined'`.
+ */
+function existenceComparisonOf(node: SgNode): SgNode | undefined {
+  const unary = typeofExpressionOf(node);
+  const comparison = unary?.parent();
+  if (!unary || !comparison?.is('binary_expression')) return undefined;
+  const operator = comparison.field('operator')?.text();
+  const expected =
+    operator === '===' || operator === '=='
+      ? 'function'
+      : operator === '!==' || operator === '!='
+        ? 'undefined'
+        : undefined;
+  if (!expected) return undefined;
+  const left = comparison.field('left');
+  const other = left?.id() === unary.id() ? comparison.field('right') : left;
+  if (!other?.is('string')) return undefined;
+  const fragment = other.find({ rule: { kind: 'string_fragment' } });
+  return fragment?.text() === expected ? comparison : undefined;
+}
+
 /** True if `node` is in a branch that only runs when a condition passes `isGuard`. */
 function isGuardedBy(
   node: SgNode,
@@ -139,17 +176,25 @@ export function isGuarded(
   if (node.is('member_expression') && types) {
     // str.endsWith?.() is an optional callee
     // if (str.endsWith) is a guard check
-    if (isOptionalCallee(node) || isGuardCheck(node)) return true;
+    // typeof str.endsWith is a guard check
+    if (
+      isOptionalCallee(node) ||
+      isGuardCheck(node) ||
+      typeofExpressionOf(node)
+    ) {
+      return true;
+    }
     const featureId = featureOfMemberExpression(node, lookups, types);
     if (!featureId) return false;
-    // otherwise, check if the node is guarded by a truthy check of the same feature
+    // otherwise, check if the node is guarded by a check of the same feature
     // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
+    // e.g. `if (typeof str.endsWith === 'function') { str.endsWith() }`
     return isGuardedBy(node, (condition) =>
       condition
         .findAll({ rule: { kind: 'member_expression' } })
         .some(
           (guard) =>
-            isTruthyCheck(guard, condition) &&
+            isTruthyCheck(existenceComparisonOf(guard) ?? guard, condition) &&
             featureOfMemberExpression(guard, lookups, types) === featureId,
         ),
     );
