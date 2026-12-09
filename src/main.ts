@@ -11,12 +11,14 @@ import { tsconfigTargetOrder, tsconfigTargets } from './lookups.js';
 import { baselineStatusOf, yearOf } from './statuses.js';
 import type {
   BaselineTarget,
+  DetectorLang,
   DetectOptions,
   DetectSourceOptions,
   Range,
   Feature,
   FeatureMap,
   BaselineStatus,
+  HtmlLang,
 } from './types.js';
 import type { Emitter } from './detection/detector.js';
 
@@ -49,10 +51,18 @@ const SOURCE_GLOBS = [
 // Files whose sources live inside `<script>` and `<style>` blocks rather than
 // being the whole file. Their scripts aren't part of the TypeScript program, so
 // they're analysed without type information.
-const EMBEDDED_EXTENSIONS = new Set(['.vue', '.svelte', '.html']);
+const EMBEDDED_EXTENSIONS = new Map<string, HtmlLang>([
+  ['.vue', 'vue'],
+  ['.svelte', 'svelte'],
+  ['.html', 'html'],
+]);
+
+function embeddedLang(file: string): HtmlLang | undefined {
+  return EMBEDDED_EXTENSIONS.get(path.extname(file));
+}
 
 function isEmbedded(file: string): boolean {
-  return EMBEDDED_EXTENSIONS.has(path.extname(file));
+  return embeddedLang(file) !== undefined;
 }
 
 function langForFile(file: string): Lang {
@@ -114,11 +124,11 @@ function runDetectors(
   code: string,
   types: TypeContext | null,
   emit: Emitter,
+  sourceLang: DetectorLang,
 ): void {
   const root = parse(lang, code).root();
-  const targetLang = detectorLang(lang);
   for (const detector of detectors) {
-    if (detector.lang !== targetLang) continue;
+    if (detector.lang !== sourceLang) continue;
     const { rule, visit } = detector;
     for (const node of root.findAll({ rule })) {
       visit(node, emit, types);
@@ -148,17 +158,21 @@ function detectInFile(
     found.set(featureId, rangeMap);
   };
 
-  if (isEmbedded(file)) {
+  const htmlLang = embeddedLang(file);
+  if (htmlLang) {
+    runDetectors(Lang.Html, source, null, emit, htmlLang);
     for (const embedded of extractEmbedded(source)) {
       runDetectors(
         embedded.lang,
         embedded.code,
         null,
         emitEmbedded(embedded, emit),
+        detectorLang(embedded.lang),
       );
     }
   } else {
-    runDetectors(langForFile(file), source, types, emit);
+    const lang = langForFile(file);
+    runDetectors(lang, source, types, emit, detectorLang(lang));
   }
   return new Set<Feature>(
     Array.from(found, ([id, rangeMap]) => ({
