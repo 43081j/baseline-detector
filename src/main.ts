@@ -232,13 +232,16 @@ export function detectBaselineTargetForFeatures(
 ): BaselineTarget {
   const ids = collectFeatureIds(input);
 
-  let target: BaselineTarget = { status: 'high', reason: null };
+  const limited: string[] = [];
+  const low: string[] = [];
   for (const id of ids) {
     const status = baselineStatusOf(id);
-    if (status === false) return { status: false, reason: id };
-    if (status === 'low') target = { status: 'low', reason: id };
+    if (status === false) limited.push(id);
+    else if (status === 'low') low.push(id);
   }
-  return target;
+  if (limited.length > 0) return { status: false, reasons: limited };
+  if (low.length > 0) return { status: 'low', reasons: low };
+  return { status: 'high', reasons: [] };
 }
 
 export function detectBaselineTargetForSource(
@@ -294,7 +297,7 @@ export async function detectBaselineYear(
 // followed, so a target inherited from another config isn't found.
 function lookupTSConfigTarget(
   tsconfig: unknown,
-): [BaselineStatus, number | null, string | null] | null {
+): [BaselineStatus, number | null, string[]] | null {
   if (
     typeof tsconfig !== 'object' ||
     tsconfig === null ||
@@ -318,7 +321,7 @@ export function detectBaselineTargetForTSConfig(
   tsconfig: unknown,
 ): BaselineTarget | null {
   const entry = lookupTSConfigTarget(tsconfig);
-  return entry ? { status: entry[0], reason: entry[2] } : null;
+  return entry ? { status: entry[0], reasons: [...entry[2]] } : null;
 }
 
 export function detectBaselineYearForTSConfig(
@@ -330,7 +333,7 @@ export function detectBaselineYearForTSConfig(
 // The newest tsconfig target whose entry passes. Each target contains the
 // syntax of every older one, so the first failing target ends the walk.
 function newestTSConfigTarget(
-  passes: (entry: [BaselineStatus, number | null, string | null]) => boolean,
+  passes: (entry: [BaselineStatus, number | null, string[]]) => boolean,
 ): string | null {
   let newest: string | null = null;
   for (const target of tsconfigTargetOrder) {

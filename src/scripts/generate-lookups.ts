@@ -202,31 +202,37 @@ interface Lookups {
   ruleFeatures: [DetectorLang, string, string][];
   // feature id -> [baseline status, baseline low year]
   statuses: Map<string, [BaselineStatus, number | null]>;
-  // tsconfig target -> [baseline status, baseline low year, feature id which
+  // tsconfig target -> [baseline status, baseline low year, feature ids which
   // set the status]
-  tsconfigTargets: Map<string, [BaselineStatus, number | null, string | null]>;
+  tsconfigTargets: Map<string, [BaselineStatus, number | null, string[]]>;
 }
 
 // Folds the status of one compat path into a tsconfig target's entry. Limited
-// is sticky and clears the year, otherwise the year is the newest seen.
+// is sticky and clears the year, otherwise the year is the newest seen. The
+// reasons are the features at the resulting status, collected in place.
 function foldTSConfigTarget(
-  [status, year, reason]: [BaselineStatus, number | null, string | null],
+  [status, year, reasons]: [BaselineStatus, number | null, string[]],
   compat: { baseline: boolean | 'high' | 'low'; baseline_low_date?: string },
   featureId: string,
-): [BaselineStatus, number | null, string | null] {
-  if (status === false) return [status, year, reason];
-  if (compat.baseline !== 'high' && compat.baseline !== 'low') {
-    return [false, null, featureId];
+): [BaselineStatus, number | null, string[]] {
+  const compatStatus: BaselineStatus =
+    compat.baseline === 'high' || compat.baseline === 'low'
+      ? compat.baseline
+      : false;
+  if (status === false && compatStatus !== false) {
+    return [status, year, reasons];
   }
-  if (compat.baseline === 'low' && status === 'high') {
-    status = 'low';
-    reason = featureId;
+  if (compatStatus === false || compatStatus === 'low') {
+    // Reasons are only ever non-empty at low, so only low -> limited clears
+    if (status === 'low' && compatStatus === false) reasons.length = 0;
+    if (!reasons.includes(featureId)) reasons.push(featureId);
   }
+  if (compatStatus === false) return [false, null, reasons];
   const compatYear = Number(compat.baseline_low_date?.slice(0, 4));
   return [
-    status,
+    compatStatus === 'low' ? 'low' : status,
     year === null || compatYear > year ? compatYear : year,
-    reason,
+    reasons,
   ];
 }
 
@@ -238,9 +244,9 @@ function buildLookups(): Lookups {
     statuses: new Map(),
     tsconfigTargets: new Map(
       TSCONFIG_TARGETS.map(
-        ([target]): [string, [BaselineStatus, null, null]] => [
+        ([target]): [string, [BaselineStatus, null, string[]]] => [
           target,
-          ['high', null, null],
+          ['high', null, []],
         ],
       ),
     ),
@@ -362,7 +368,7 @@ export const ruleFeatures: [DetectorLang, string, string][] = ${serialize(ruleFe
 export const statuses = new Map<string, [BaselineStatus, number | null]>(${serialize([...statuses])});
 
 // tsconfig target -> [baseline status, baseline low year, feature id which set the status]
-export const tsconfigTargets = new Map<string, [BaselineStatus, number | null, string | null]>(${serialize([...tsconfigTargets])});
+export const tsconfigTargets = new Map<string, [BaselineStatus, number | null, string[]]>(${serialize([...tsconfigTargets])});
 
 // tsconfig targets, oldest first, without aliases
 export const tsconfigTargetOrder: string[] = ${serialize(TSCONFIG_TARGETS.map(([target]) => target))};

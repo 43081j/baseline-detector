@@ -20138,23 +20138,23 @@ export const statuses = new Map<string, [BaselineStatus, number | null]>([
 // tsconfig target -> [baseline status, baseline low year, feature id which set the status]
 export const tsconfigTargets = new Map<
   string,
-  [BaselineStatus, number | null, string | null]
+  [BaselineStatus, number | null, string[]]
 >([
-  ['es3', ['high', null, null]],
-  ['es5', ['high', null, null]],
-  ['es2015', ['high', 2017, null]],
-  ['es2016', ['high', 2017, null]],
-  ['es2017', ['high', 2017, null]],
-  ['es2018', ['high', 2020, null]],
-  ['es2019', ['high', 2020, null]],
-  ['es2020', ['high', 2020, null]],
-  ['es2021', ['high', 2020, null]],
-  ['es2022', ['high', 2023, null]],
-  ['es2023', ['high', 2023, null]],
-  ['es2024', ['high', 2023, null]],
-  ['es2025', ['high', 2023, null]],
-  ['esnext', [false, null, 'explicit-resource-management']],
-  ['es6', ['high', 2017, null]],
+  ['es3', ['high', null, []]],
+  ['es5', ['high', null, []]],
+  ['es2015', ['high', 2017, []]],
+  ['es2016', ['high', 2017, []]],
+  ['es2017', ['high', 2017, []]],
+  ['es2018', ['high', 2020, []]],
+  ['es2019', ['high', 2020, []]],
+  ['es2020', ['high', 2020, []]],
+  ['es2021', ['high', 2020, []]],
+  ['es2022', ['high', 2023, []]],
+  ['es2023', ['high', 2023, []]],
+  ['es2024', ['high', 2023, []]],
+  ['es2025', ['high', 2023, []]],
+  ['esnext', [false, null, ['explicit-resource-management']]],
+  ['es6', ['high', 2017, []]],
 ]);
 
 // tsconfig targets, oldest first, without aliases
