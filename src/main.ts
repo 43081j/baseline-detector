@@ -304,41 +304,23 @@ export async function detectBaselineYear(
   return year;
 }
 
-// Looks up `compilerOptions.target` of a parsed tsconfig. `extends` isn't
-// followed, so a target inherited from another config isn't found.
 function lookupTSConfigTarget(
-  tsconfig: unknown,
+  target: string,
 ): [BaselineStatus, number | null, string | null] | null {
-  if (
-    typeof tsconfig !== 'object' ||
-    tsconfig === null ||
-    !('compilerOptions' in tsconfig)
-  ) {
-    return null;
-  }
-  const { compilerOptions } = tsconfig;
-  if (
-    typeof compilerOptions !== 'object' ||
-    compilerOptions === null ||
-    !('target' in compilerOptions) ||
-    typeof compilerOptions.target !== 'string'
-  ) {
-    return null;
-  }
-  return tsconfigTargets.get(compilerOptions.target.toLowerCase()) ?? null;
+  return tsconfigTargets.get(target.toLowerCase()) ?? null;
 }
 
-export function detectBaselineTargetForTSConfig(
-  tsconfig: unknown,
+export function detectBaselineTargetForTSConfigTarget(
+  target: string,
 ): BaselineTarget | null {
-  const entry = lookupTSConfigTarget(tsconfig);
+  const entry = lookupTSConfigTarget(target);
   return entry ? { status: entry[0], reason: entry[2] } : null;
 }
 
-export function detectBaselineYearForTSConfig(
-  tsconfig: unknown,
+export function detectBaselineYearForTSConfigTarget(
+  target: string,
 ): number | null {
-  return lookupTSConfigTarget(tsconfig)?.[1] ?? null;
+  return lookupTSConfigTarget(target)?.[1] ?? null;
 }
 
 // The newest tsconfig target whose entry passes. Each target contains the

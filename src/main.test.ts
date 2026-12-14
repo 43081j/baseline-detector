@@ -10,11 +10,11 @@ import {
   detectBaselineTarget,
   detectBaselineTargetForFeatures,
   detectBaselineTargetForSource,
-  detectBaselineTargetForTSConfig,
+  detectBaselineTargetForTSConfigTarget,
   detectBaselineYear,
   detectBaselineYearForFeatures,
   detectBaselineYearForSource,
-  detectBaselineYearForTSConfig,
+  detectBaselineYearForTSConfigTarget,
   detectFeatures,
   detectFeaturesForSource,
   detectTSConfigTargetForBaselineStatus,
@@ -796,26 +796,18 @@ describe('yearOf', () => {
   });
 });
 
-describe('detectBaseline*ForTSConfig', () => {
+describe('detectBaseline*ForTSConfigTarget', () => {
   it.each(
     Object.keys(ts.ScriptTarget)
       .filter((key) => key.startsWith('ES'))
       .map((key) => key.toLowerCase()),
   )('finds TypeScript target %s', (target) => {
-    const tsconfig = { compilerOptions: { target } };
-    expect(detectBaselineTargetForTSConfig(tsconfig)).not.toBeNull();
+    expect(detectBaselineTargetForTSConfigTarget(target)).not.toBeNull();
   });
 
-  it.each([
-    ['no compilerOptions', {}],
-    ['no target', { compilerOptions: { strict: true } }],
-    ['only extends', { extends: './base.json' }],
-    ['a non-string target', { compilerOptions: { target: 2022 } }],
-    ['an unknown target', { compilerOptions: { target: 'es1999' } }],
-    ['a non-object', 'es2022'],
-  ])('returns null for %s', (_, tsconfig) => {
-    expect(detectBaselineTargetForTSConfig(tsconfig)).toBeNull();
-    expect(detectBaselineYearForTSConfig(tsconfig)).toBeNull();
+  it('returns null for an unknown target', () => {
+    expect(detectBaselineTargetForTSConfigTarget('es1999')).toBeNull();
+    expect(detectBaselineYearForTSConfigTarget('es1999')).toBeNull();
   });
 
   it.each([
@@ -830,12 +822,11 @@ describe('detectBaseline*ForTSConfig', () => {
   ])(
     'maps %s to status %s, reason %s, year %s',
     (target, status, reason, year) => {
-      const tsconfig = { compilerOptions: { target } };
-      expect(detectBaselineTargetForTSConfig(tsconfig)).toEqual({
+      expect(detectBaselineTargetForTSConfigTarget(target)).toEqual({
         status,
         reason,
       });
-      expect(detectBaselineYearForTSConfig(tsconfig)).toBe(year);
+      expect(detectBaselineYearForTSConfigTarget(target)).toBe(year);
     },
   );
 });
