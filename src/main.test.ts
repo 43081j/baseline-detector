@@ -929,7 +929,7 @@ describe('detectBaseline*ForTSConfigTarget', () => {
     ['es2025', 'high', [], 2023],
     ['esnext', false, ['explicit-resource-management'], null],
   ])(
-    'maps %s to status %s, reasons %s, year %s',
+    'maps %s to status %s, reasons %j, year %s',
     (target, status, reasons, year) => {
       expect(detectBaselineTargetForTSConfigTarget(target)).toEqual({
         status,
