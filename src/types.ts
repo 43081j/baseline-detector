@@ -15,8 +15,10 @@ export type BaselineStatus = 'high' | 'low' | false;
 
 export interface BaselineTarget {
   status: BaselineStatus;
-  // The feature that determined the status
-  reason: string | null;
+  // The features that determined the status: every limited availability
+  // feature when `status` is false, every newly available feature when it is
+  // 'low', empty when it is 'high'
+  reasons: string[];
 }
 
 export type Range = [number, number];

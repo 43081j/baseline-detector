@@ -23,7 +23,8 @@ TypeScript is an optional peer dependency. When it is available, type informatio
 
 ```sh
 npx baseline-detector target
-# low (set-methods)
+# low
+#   set-methods
 
 npx baseline-detector year
 # 2023
@@ -46,7 +47,7 @@ import {
 } from 'baseline-detector';
 
 const target = await detectBaselineTarget();
-console.log(target); // e.g. { status: 'low', reason: 'set-methods' }
+console.log(target); // e.g. { status: 'low', reasons: ['set-methods'] }
 
 // The Baseline year the project targets (newest feature it relies on),
 // or null if any feature is not yet Baseline.
@@ -118,7 +119,7 @@ import {
   detectBaselineYearForTSConfigTarget,
 } from 'baseline-detector';
 
-const target = detectBaselineTargetForTSConfigTarget('es2022'); // { status: 'high', reason: null }
+const target = detectBaselineTargetForTSConfigTarget('es2022'); // { status: 'high', reasons: [] }
 const year = detectBaselineYearForTSConfigTarget('es2022'); // 2023
 ```
 
@@ -148,7 +149,7 @@ Source files are discovered from the directory's `tsconfig.json` `rootDir` (fall
 | --- | --- |
 | `detectFeatures(options?)` | Resolves to a `FeatureMap` (`Map<file, Set<Feature>>`) of features detected per file. Each `Feature` is `{ id, ranges }`, where `ranges` is a `Set` of `[start, end]` source offsets. `options.typescriptContext` (`{ ts, program, checker }`) reuses an existing TypeScript program. |
 | `detectFeaturesForSource(source, options?)` | As `detectFeatures`, but for a single in-memory source. `options.fileName` (default `'<source>'`) keys the result and picks the language by extension. `options.typescriptContext` is as for `detectFeatures`. |
-| `detectBaselineTarget(options?)` | Resolves to a `BaselineTarget`, `{ status, reason }`, where `status` is the project's overall `BaselineStatus` (`'high'`, `'low'`, or `false`) and `reason` is the feature ID that determined it (`null` when `status` is `'high'`). |
+| `detectBaselineTarget(options?)` | Resolves to a `BaselineTarget`, `{ status, reasons }`, where `status` is the project's overall `BaselineStatus` (`'high'`, `'low'`, or `false`) and `reasons` lists the IDs of every feature at that status (empty when `status` is `'high'`). |
 | `detectBaselineYear(options?)` | Resolves to the newest Baseline year the project targets, or `null`. |
 | `detectBaselineTargetForFeatures(features)` | As `detectBaselineTarget`, but computed from an already detected `FeatureMap` of features. |
 | `detectBaselineYearForFeatures(features)` | As `detectBaselineYear`, but computed from an already detected `FeatureMap` of features. |

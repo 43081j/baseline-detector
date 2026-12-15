@@ -129,6 +129,19 @@ function findGlobalFeature(
 const lowFeature = findGlobalFeature('low');
 const limitedFeature = findGlobalFeature(false);
 
+function findFeatureIds(baseline: 'low' | false, count: number): string[] {
+  return Object.entries(features)
+    .filter(
+      ([, feature]) =>
+        feature.kind === 'feature' && feature.status.baseline === baseline,
+    )
+    .slice(0, count)
+    .map(([id]) => id);
+}
+
+const lowFeatureIds = findFeatureIds('low', 2);
+const limitedFeatureIds = findFeatureIds(false, 2);
+
 describe('detectFeatures', () => {
   let dir: string;
 
@@ -428,11 +441,11 @@ describe('detectBaselineTarget', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('is high with no reason when only widely available features are used', async () => {
+  it('is high with no reasons when only widely available features are used', async () => {
     const cwd = path.join(fixturesDir, 'js');
     expect(await detectBaselineTarget({ cwd })).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
@@ -440,7 +453,7 @@ describe('detectBaselineTarget', () => {
     await writeProject(dir, { 'plain.js': 'var a = 1;' });
     expect(await detectBaselineTarget({ cwd: dir })).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
@@ -450,7 +463,7 @@ describe('detectBaselineTarget', () => {
       await writeProject(dir, { 'index.js': `${lowFeature!.global};` });
       expect(await detectBaselineTarget({ cwd: dir })).toEqual({
         status: 'low',
-        reason: lowFeature!.id,
+        reasons: [lowFeature!.id],
       });
     },
   );
@@ -461,7 +474,7 @@ describe('detectBaselineTarget', () => {
       await writeProject(dir, { 'index.js': `${limitedFeature!.global};` });
       expect(await detectBaselineTarget({ cwd: dir })).toEqual({
         status: false,
-        reason: limitedFeature!.id,
+        reasons: [limitedFeature!.id],
       });
     },
   );
@@ -517,11 +530,11 @@ describe('detectBaselineTargetForFeatures', () => {
   it('defaults to high when given no features', () => {
     expect(detectBaselineTargetForFeatures(new Map())).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
-  it('is high with no reason when every feature is widely available', () => {
+  it('is high with no reasons when every feature is widely available', () => {
     const input = new Map<string, Set<Feature>>([
       ['a.js', new Set<Feature>([{ id: 'fetch', ranges: noRanges }])],
       [
@@ -534,7 +547,7 @@ describe('detectBaselineTargetForFeatures', () => {
     ]);
     expect(detectBaselineTargetForFeatures(input)).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
@@ -550,7 +563,7 @@ describe('detectBaselineTargetForFeatures', () => {
     ]);
     expect(detectBaselineTargetForFeatures(input)).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
@@ -568,7 +581,7 @@ describe('detectBaselineTargetForFeatures', () => {
       ]);
       expect(detectBaselineTargetForFeatures(input)).toEqual({
         status: 'low',
-        reason: lowFeature!.id,
+        reasons: [lowFeature!.id],
       });
     },
   );
@@ -587,7 +600,7 @@ describe('detectBaselineTargetForFeatures', () => {
       ]);
       expect(detectBaselineTargetForFeatures(input)).toEqual({
         status: false,
-        reason: limitedFeature!.id,
+        reasons: [limitedFeature!.id],
       });
     },
   );
@@ -604,10 +617,106 @@ describe('detectBaselineTargetForFeatures', () => {
       ]);
       expect(detectBaselineTargetForFeatures(input)).toEqual({
         status: false,
-        reason: limitedFeature!.id,
+        reasons: [limitedFeature!.id],
       });
     },
   );
+
+  it.skipIf(lowFeatureIds.length < 2)(
+    'lists every newly available feature',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([{ id: lowFeatureIds[0]!, ranges: noRanges }]),
+        ],
+        [
+          'b.js',
+          new Set<Feature>([
+            { id: 'fetch', ranges: noRanges },
+            { id: lowFeatureIds[1]!, ranges: noRanges },
+          ]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: 'low',
+        reasons: lowFeatureIds,
+      });
+    },
+  );
+
+  it.skipIf(limitedFeatureIds.length < 2 || !lowFeature)(
+    'lists every limited availability feature and no newly available ones',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([
+            { id: limitedFeatureIds[0]!, ranges: noRanges },
+            { id: lowFeature!.id, ranges: noRanges },
+          ]),
+        ],
+        [
+          'b.js',
+          new Set<Feature>([{ id: limitedFeatureIds[1]!, ranges: noRanges }]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: false,
+        reasons: limitedFeatureIds,
+      });
+    },
+  );
+
+  it.skipIf(lowFeatureIds.length < 2)(
+    'sorts newly available reasons regardless of detection order',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([{ id: lowFeatureIds[1]!, ranges: noRanges }]),
+        ],
+        [
+          'b.js',
+          new Set<Feature>([{ id: lowFeatureIds[0]!, ranges: noRanges }]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: 'low',
+        reasons: [...lowFeatureIds].sort(),
+      });
+    },
+  );
+
+  it.skipIf(limitedFeatureIds.length < 2)(
+    'sorts limited availability reasons regardless of detection order',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([
+            { id: limitedFeatureIds[1]!, ranges: noRanges },
+            { id: limitedFeatureIds[0]!, ranges: noRanges },
+          ]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: false,
+        reasons: [...limitedFeatureIds].sort(),
+      });
+    },
+  );
+
+  it.skipIf(!lowFeature)('lists a feature used in several files once', () => {
+    const input = new Map<string, Set<Feature>>([
+      ['a.js', new Set<Feature>([{ id: lowFeature!.id, ranges: noRanges }])],
+      ['b.js', new Set<Feature>([{ id: lowFeature!.id, ranges: noRanges }])],
+    ]);
+    expect(detectBaselineTargetForFeatures(input)).toEqual({
+      status: 'low',
+      reasons: [lowFeature!.id],
+    });
+  });
 });
 
 describe('detectBaselineYearForFeatures', () => {
@@ -693,7 +802,7 @@ describe('detectBaselineTargetForSource', () => {
   it('defaults to high when nothing is detected', () => {
     expect(detectBaselineTargetForSource('x = 1;')).toEqual({
       status: 'high',
-      reason: null,
+      reasons: [],
     });
   });
 
@@ -702,7 +811,7 @@ describe('detectBaselineTargetForSource', () => {
     () => {
       expect(detectBaselineTargetForSource(`${lowFeature!.global};`)).toEqual({
         status: 'low',
-        reason: lowFeature!.id,
+        reasons: [lowFeature!.id],
       });
     },
   );
@@ -714,7 +823,7 @@ describe('detectBaselineTargetForSource', () => {
         detectBaselineTargetForSource(`${limitedFeature!.global};`),
       ).toEqual({
         status: false,
-        reason: limitedFeature!.id,
+        reasons: [limitedFeature!.id],
       });
     },
   );
@@ -724,7 +833,7 @@ describe('detectBaselineTargetForSource', () => {
       detectBaselineTargetForSource('<script>x = a ?? b;</script>', {
         fileName: 'App.vue',
       }),
-    ).toEqual({ status: 'high', reason: null });
+    ).toEqual({ status: 'high', reasons: [] });
   });
 });
 
@@ -811,20 +920,20 @@ describe('detectBaseline*ForTSConfigTarget', () => {
   });
 
   it.each([
-    ['es5', 'high', null, null],
-    ['ES6', 'high', null, 2017],
-    ['es2017', 'high', null, 2017],
-    ['es2018', 'high', null, 2020],
-    ['es2021', 'high', null, 2020],
-    ['es2022', 'high', null, 2023],
-    ['es2025', 'high', null, 2023],
-    ['esnext', false, 'explicit-resource-management', null],
+    ['es5', 'high', [], null],
+    ['ES6', 'high', [], 2017],
+    ['es2017', 'high', [], 2017],
+    ['es2018', 'high', [], 2020],
+    ['es2021', 'high', [], 2020],
+    ['es2022', 'high', [], 2023],
+    ['es2025', 'high', [], 2023],
+    ['esnext', false, ['explicit-resource-management'], null],
   ])(
-    'maps %s to status %s, reason %s, year %s',
-    (target, status, reason, year) => {
+    'maps %s to status %s, reasons %s, year %s',
+    (target, status, reasons, year) => {
       expect(detectBaselineTargetForTSConfigTarget(target)).toEqual({
         status,
-        reason,
+        reasons,
       });
       expect(detectBaselineYearForTSConfigTarget(target)).toBe(year);
     },
