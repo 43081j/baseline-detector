@@ -19,9 +19,11 @@ Options:
 `;
 
 async function runTarget(options: DetectOptions): Promise<void> {
-  const { status, reason } = await detectBaselineTarget(options);
-  const label = status === false ? 'limited' : status;
-  console.log(reason === null ? label : `${label} (${reason})`);
+  const { status, reasons } = await detectBaselineTarget(options);
+  console.log(status === false ? 'limited' : status);
+  for (const reason of reasons) {
+    console.log(`  ${reason}`);
+  }
 }
 
 async function runYear(options: DetectOptions): Promise<void> {
