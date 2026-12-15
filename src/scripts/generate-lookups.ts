@@ -319,6 +319,9 @@ function buildLookups(): Lookups {
       `No web-feature found for ${[...tsconfigTargetIndex.keys()].join(', ')}`,
     );
   }
+  for (const [, , reasons] of lookups.tsconfigTargets.values()) {
+    reasons.sort();
+  }
   for (const [alias, target] of TSCONFIG_TARGET_ALIASES) {
     const entry = lookups.tsconfigTargets.get(target);
     if (entry) lookups.tsconfigTargets.set(alias, entry);

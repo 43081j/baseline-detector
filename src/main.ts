@@ -239,8 +239,14 @@ export function detectBaselineTargetForFeatures(
     if (status === false) limited.push(id);
     else if (status === 'low') low.push(id);
   }
-  if (limited.length > 0) return { status: false, reasons: limited };
-  if (low.length > 0) return { status: 'low', reasons: low };
+  if (limited.length > 0) {
+    limited.sort();
+    return { status: false, reasons: limited };
+  }
+  if (low.length > 0) {
+    low.sort();
+    return { status: 'low', reasons: low };
+  }
   return { status: 'high', reasons: [] };
 }
 

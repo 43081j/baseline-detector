@@ -594,6 +594,45 @@ describe('detectBaselineTargetForFeatures', () => {
     },
   );
 
+  it.skipIf(lowFeatureIds.length < 2)(
+    'sorts newly available reasons regardless of detection order',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([{ id: lowFeatureIds[1]!, ranges: noRanges }]),
+        ],
+        [
+          'b.js',
+          new Set<Feature>([{ id: lowFeatureIds[0]!, ranges: noRanges }]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: 'low',
+        reasons: [...lowFeatureIds].sort(),
+      });
+    },
+  );
+
+  it.skipIf(limitedFeatureIds.length < 2)(
+    'sorts limited availability reasons regardless of detection order',
+    () => {
+      const input = new Map<string, Set<Feature>>([
+        [
+          'a.js',
+          new Set<Feature>([
+            { id: limitedFeatureIds[1]!, ranges: noRanges },
+            { id: limitedFeatureIds[0]!, ranges: noRanges },
+          ]),
+        ],
+      ]);
+      expect(detectBaselineTargetForFeatures(input)).toEqual({
+        status: false,
+        reasons: [...limitedFeatureIds].sort(),
+      });
+    },
+  );
+
   it.skipIf(!lowFeature)('lists a feature used in several files once', () => {
     const input = new Map<string, Set<Feature>>([
       ['a.js', new Set<Feature>([{ id: lowFeature!.id, ranges: noRanges }])],
