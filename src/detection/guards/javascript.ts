@@ -145,18 +145,27 @@ function isGuardCheck(node: SgNode): boolean {
   return false;
 }
 
-/** True if `node` is the callee of an optional call, e.g. `str.endsWith?.()`. */
-function isOptionalCallee(node: SgNode): boolean {
+function hasOptionalChain(node: SgNode): boolean {
+  return node
+    .children()
+    .some(
+      (child) => child.kind() === '?.' || child.kind() === 'optional_chain',
+    );
+}
+
+/**
+ * True if `node` is followed by `?.`, e.g. `str.endsWith?.()` or
+ * `navigator.clipboard?.writeText`.
+ */
+function isOptionalReceiver(node: SgNode): boolean {
   const parent = node.parent();
-  if (!parent?.is('call_expression')) return false;
-  return (
-    parent.field('function')?.id() === node.id() &&
-    parent
-      .children()
-      .some(
-        (child) => child.kind() === '?.' || child.kind() === 'optional_chain',
-      )
-  );
+  if (!parent) return false;
+  const receiver = parent.is('call_expression')
+    ? parent.field('function')
+    : parent.is('member_expression') || parent.is('subscript_expression')
+      ? parent.field('object')
+      : undefined;
+  return receiver?.id() === node.id() && hasOptionalChain(parent);
 }
 
 export function isGuarded(
@@ -174,11 +183,11 @@ export function isGuarded(
   }
   // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
   if (node.is('member_expression') && types) {
-    // str.endsWith?.() is an optional callee
+    // str.endsWith?.() is an optional receiver
     // if (str.endsWith) is a guard check
     // typeof str.endsWith is a guard check
     if (
-      isOptionalCallee(node) ||
+      isOptionalReceiver(node) ||
       isGuardCheck(node) ||
       typeofExpressionOf(node)
     ) {
@@ -186,6 +195,16 @@ export function isGuarded(
     }
     const featureId = featureOfMemberExpression(node, lookups, types);
     if (!featureId) return false;
+    // e.g. `navigator.clipboard?.writeText()`: the receiver's check covers
+    // this member when both belong to the same feature
+    const object = node.field('object');
+    if (
+      object?.is('member_expression') &&
+      hasOptionalChain(node) &&
+      featureOfMemberExpression(object, lookups, types) === featureId
+    ) {
+      return true;
+    }
     // otherwise, check if the node is guarded by a check of the same feature
     // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
     // e.g. `if (typeof str.endsWith === 'function') { str.endsWith() }`
