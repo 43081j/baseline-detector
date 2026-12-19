@@ -13,8 +13,6 @@ const guardRule: Rule = {
     { pattern: 'Object.hasOwn($TARGET, $NAME)' },
     { pattern: 'Object.prototype.hasOwnProperty.apply($TARGET, [$NAME])' },
     { pattern: 'Object.prototype.hasOwnProperty.call($TARGET, $NAME)' },
-    { pattern: 'typeof $TARGET.$NAME === $TYPEOF_EQ' },
-    { pattern: 'typeof $TARGET.$NAME !== $TYPEOF_NE' },
   ],
 };
 
@@ -31,35 +29,40 @@ const isGuardRule = (name: string): NapiConfig => ({
         },
       ],
     },
-    TYPEOF_EQ: {
-      kind: 'string',
-      has: { kind: 'string_fragment', regex: '^function$' },
-    },
-    TYPEOF_NE: {
-      kind: 'string',
-      has: { kind: 'string_fragment', regex: '^undefined$' },
-    },
   },
 });
 
-// True if `node`'s truthiness carries up to `root` unchanged
-function isTruthyCheck(node: SgNode, root: SgNode): boolean {
-  // The node itself is the condition, so it is truthy
-  if (node.id() === root.id()) return true;
+/**
+ * Applies the negations between `node` and `root` to `state`, or returns
+ * undefined if something in between prevents it.
+ */
+function applyNegations(
+  node: SgNode,
+  root: SgNode,
+  state = true,
+): boolean | undefined {
+  if (node.id() === root.id()) return state;
   let child = node;
   for (const ancestor of node.ancestors()) {
-    const passesThrough =
-      ancestor.is('parenthesized_expression') ||
-      (ancestor.is('binary_expression') &&
-        ancestor.field('operator')?.text() === '&&') ||
+    if (ancestor.is('unary_expression')) {
+      if (ancestor.field('operator')?.text() !== '!') return undefined;
+      state = !state;
+    } else if (ancestor.is('binary_expression')) {
+      // `a && b` truthy means both are truthy, `a || b` falsy means both are falsy
+      const operator = ancestor.field('operator')?.text();
+      if (operator !== (state ? '&&' : '||')) return undefined;
+    } else if (ancestor.is('member_expression')) {
       // `guard.x` being truthy implies `guard` is truthy
-      (ancestor.is('member_expression') &&
-        ancestor.field('object')?.id() === child.id());
-    if (!passesThrough) return false;
-    if (ancestor.id() === root.id()) return true;
+      if (!state || ancestor.field('object')?.id() !== child.id()) {
+        return undefined;
+      }
+    } else if (!ancestor.is('parenthesized_expression')) {
+      return undefined;
+    }
+    if (ancestor.id() === root.id()) return state;
     child = ancestor;
   }
-  return false;
+  return undefined;
 }
 
 /** Returns the `typeof` expression if `node` is its operand, e.g. `typeof str.endsWith`. */
@@ -76,33 +79,68 @@ function typeofExpressionOf(node: SgNode): SgNode | undefined {
 }
 
 /**
- * If `node` is the operand of a typeof existence check, returns the
- * comparison, e.g. `typeof str.endsWith === 'function'` or
- * `typeof str.endsWith !== 'undefined'`.
+ * Returns the node that checks `node` exists and the state it must have,
+ * e.g. `typeof str.endsWith === 'function'` must be true and
+ * `typeof str.endsWith === 'undefined'` must be false.
  */
-function existenceComparisonOf(node: SgNode): SgNode | undefined {
+function existenceCheckOf(
+  node: SgNode,
+): { check: SgNode; state: boolean } | undefined {
   const unary = typeofExpressionOf(node);
-  const comparison = unary?.parent();
-  if (!unary || !comparison?.is('binary_expression')) return undefined;
+  if (!unary) return { check: node, state: true };
+  const comparison = unary.parent();
+  if (!comparison?.is('binary_expression')) return undefined;
   const operator = comparison.field('operator')?.text();
-  const expected =
-    operator === '===' || operator === '=='
-      ? 'function'
-      : operator === '!==' || operator === '!='
-        ? 'undefined'
-        : undefined;
-  if (!expected) return undefined;
+  const equal = operator === '===' || operator === '==';
+  if (!equal && operator !== '!==' && operator !== '!=') return undefined;
   const left = comparison.field('left');
   const other = left?.id() === unary.id() ? comparison.field('right') : left;
   if (!other?.is('string')) return undefined;
-  const fragment = other.find({ rule: { kind: 'string_fragment' } });
-  return fragment?.text() === expected ? comparison : undefined;
+  const type = other.find({ rule: { kind: 'string_fragment' } })?.text();
+  if (type === 'function') return { check: comparison, state: equal };
+  if (type === 'undefined') return { check: comparison, state: !equal };
+  return undefined;
 }
 
-/** True if `node` is in a branch that only runs when a condition passes `isGuard`. */
+/** True if `condition` having `state` implies `guard` exists. */
+function impliesExistence(
+  guard: SgNode,
+  condition: SgNode,
+  state: boolean,
+): boolean {
+  const existence = existenceCheckOf(guard);
+  return (
+    existence !== undefined &&
+    applyNegations(existence.check, condition, existence.state) === state
+  );
+}
+
+/** True if `statement` always returns, throws, breaks or continues. */
+function alwaysExits(statement: SgNode | null): boolean {
+  if (!statement) return false;
+  if (statement.is('statement_block')) {
+    const children = statement.children();
+    for (let i = children.length - 1; i >= 0; i--) {
+      const child = children[i]!;
+      if (child.isNamed() && !child.is('comment')) return alwaysExits(child);
+    }
+    return false;
+  }
+  return (
+    statement.is('return_statement') ||
+    statement.is('throw_statement') ||
+    statement.is('break_statement') ||
+    statement.is('continue_statement')
+  );
+}
+
+/**
+ * True if `node` only runs when a condition has a state that passes
+ * `isGuard`.
+ */
 function isGuardedBy(
   node: SgNode,
-  isGuard: (condition: SgNode) => boolean,
+  isGuard: (condition: SgNode, state: boolean) => boolean,
 ): boolean {
   let child = node;
   for (const ancestor of node.ancestors()) {
@@ -112,7 +150,7 @@ function isGuardedBy(
       ancestor.field('consequence')?.id() === child.id()
     ) {
       const condition = ancestor.field('condition');
-      if (condition && isGuard(condition)) return true;
+      if (condition && isGuard(condition, true)) return true;
     }
     // `guard && node`
     if (
@@ -121,14 +159,31 @@ function isGuardedBy(
       ancestor.field('right')?.id() === child.id()
     ) {
       const left = ancestor.field('left');
-      if (left && isGuard(left)) return true;
+      if (left && isGuard(left, true)) return true;
+    }
+    // if (!guard) return; node
+    if (
+      ancestor.is('statement_block') ||
+      ancestor.is('program') ||
+      ancestor.is('switch_case')
+    ) {
+      for (const prev of child.prevAll()) {
+        if (
+          prev.is('if_statement') &&
+          !prev.field('alternative') &&
+          alwaysExits(prev.field('consequence'))
+        ) {
+          const condition = prev.field('condition');
+          if (condition && isGuard(condition, false)) return true;
+        }
+      }
     }
     child = ancestor;
   }
   return false;
 }
 
-/** True if `node` is itself truthy-checked, e.g. `if (str.endsWith)` or `a && str.endsWith`. */
+/** True if `node` is itself checked, e.g. `if (!str.endsWith)` or `a && str.endsWith`. */
 function isGuardCheck(node: SgNode): boolean {
   let child = node;
   for (const ancestor of node.ancestors()) {
@@ -136,9 +191,10 @@ function isGuardCheck(node: SgNode): boolean {
       (ancestor.is('if_statement') &&
         ancestor.field('condition')?.id() === child.id()) ||
       (ancestor.is('binary_expression') &&
-        ancestor.field('operator')?.text() === '&&')
+        (ancestor.field('operator')?.text() === '&&' ||
+          ancestor.field('operator')?.text() === '||'))
     ) {
-      return isTruthyCheck(node, child);
+      return applyNegations(node, child) !== undefined;
     }
     child = ancestor;
   }
@@ -176,9 +232,11 @@ export function isGuarded(
   // e.g. `if ('fetch' in globalThis) { fetch() }`
   if (node.is('identifier')) {
     const rule = isGuardRule(node.text());
-    // if the condition truthy-checks a guard for this name, it is guarded
-    return isGuardedBy(node, (condition) =>
-      condition.findAll(rule).some((guard) => isTruthyCheck(guard, condition)),
+    // if the condition checks a guard for this name, it is guarded
+    return isGuardedBy(node, (condition, state) =>
+      condition
+        .findAll(rule)
+        .some((guard) => impliesExistence(guard, condition, state)),
     );
   }
   // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
@@ -208,12 +266,13 @@ export function isGuarded(
     // otherwise, check if the node is guarded by a check of the same feature
     // e.g. `if (String.prototype.endsWith) { str.endsWith() }`
     // e.g. `if (typeof str.endsWith === 'function') { str.endsWith() }`
-    return isGuardedBy(node, (condition) =>
+    // e.g. `if (!str.endsWith) return; str.endsWith()`
+    return isGuardedBy(node, (condition, state) =>
       condition
         .findAll({ rule: { kind: 'member_expression' } })
         .some(
           (guard) =>
-            isTruthyCheck(existenceComparisonOf(guard) ?? guard, condition) &&
+            impliesExistence(guard, condition, state) &&
             featureOfMemberExpression(guard, lookups, types) === featureId,
         ),
     );
