@@ -21,7 +21,12 @@ export function createJsDetectors(
       rule: { kind: 'identifier' },
       visit: (node, emit, types) => {
         const nodeText = node.text();
-        const featureId = lookups.globals.get(nodeText);
+        const globalId = lookups.globals.get(nodeText);
+        // If we have types, also check Window's members since they are
+        // global too.
+        const featureId =
+          globalId ??
+          (types ? lookups.members.get('Window')?.get(nodeText) : undefined);
         if (
           featureId &&
           (!types || isGlobalBinding(types, node)) &&

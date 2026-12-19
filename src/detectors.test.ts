@@ -462,22 +462,37 @@ const typedGuardCases: Array<{
   {
     name: 'an optional member access on a feature member',
     code: 'navigator.clipboard?.writeText("x");',
-    expected: ['object-object'],
+    expected: ['navigator', 'object-object'],
   },
   {
     name: 'an optional computed access on a feature member',
     code: 'navigator.clipboard?.["writeText"]("x");',
-    expected: ['object-object'],
+    expected: ['navigator', 'object-object'],
   },
   {
     name: 'an optional member access on a nested feature member',
     code: 'window.navigator.clipboard?.writeText("x");',
-    expected: ['navigator', 'object-object'],
+    expected: ['navigator', 'object-object', 'window'],
+  },
+  {
+    name: 'a bare Window member global',
+    code: 'navigation.currentEntry?.key;',
+    expected: ['navigation', 'object-object'],
+  },
+  {
+    name: 'a guarded bare Window member global',
+    code: 'if ("navigation" in window) { navigation.currentEntry?.key; }',
+    expected: ['object-object', 'window'],
+  },
+  {
+    name: 'a local shadowing a Window member',
+    code: 'const navigation = 1; navigation;',
+    expected: ['let-const'],
   },
   {
     name: 'a non-optional member access on a feature member',
     code: 'navigator.clipboard.writeText("x");',
-    expected: ['async-clipboard'],
+    expected: ['async-clipboard', 'navigator'],
   },
   {
     name: 'an optional member access on a prototype member',
