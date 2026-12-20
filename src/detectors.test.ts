@@ -630,6 +630,16 @@ const typedGuardCases: Array<{
     expected: ['let-const', 'string-replaceall'],
   },
   {
+    name: 'a negated check of a member of an unguarded member',
+    code: 'if (!navigator.connection.saveData) {}',
+    expected: ['navigator', 'network-information'],
+  },
+  {
+    name: 'a check of a member of an unguarded member',
+    code: 'if (navigator.connection.saveData) {}',
+    expected: ['navigator', 'network-information'],
+  },
+  {
     name: 'an early exit on a negated member expression guard',
     code: 'const s = "x"; if (!s.replaceAll) throw 0; s.replaceAll("a", "b");',
     expected: ['let-const'],

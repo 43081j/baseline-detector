@@ -187,12 +187,13 @@ function isGuardedBy(
 function isGuardCheck(node: SgNode): boolean {
   let child = node;
   for (const ancestor of node.ancestors()) {
+    // `node.x` being checked does not check `node`
+    if (ancestor.is('member_expression')) return false;
     if (
       (ancestor.is('if_statement') &&
         ancestor.field('condition')?.id() === child.id()) ||
       (ancestor.is('binary_expression') &&
-        (ancestor.field('operator')?.text() === '&&' ||
-          ancestor.field('operator')?.text() === '||'))
+        ancestor.field('operator')?.text() === '&&')
     ) {
       return applyNegations(node, child) !== undefined;
     }
