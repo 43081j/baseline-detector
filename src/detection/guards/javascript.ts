@@ -1,4 +1,4 @@
-import type { SgNode, NapiConfig, Rule } from '@ast-grep/napi';
+import type { SgNode, SgRoot, NapiConfig, Rule } from '@ast-grep/napi';
 import type { JsLookups } from '../../types.js';
 import type { TypeContext } from '../../typescript.js';
 import { featureOfMemberExpression } from '../features.js';
@@ -115,23 +115,70 @@ function impliesExistence(
   );
 }
 
-/** True if `statement` always returns, throws, breaks or continues. */
-function alwaysExits(statement: SgNode | null): boolean {
-  if (!statement) return false;
-  if (statement.is('statement_block')) {
-    const children = statement.children();
-    for (let i = children.length - 1; i >= 0; i--) {
-      const child = children[i]!;
-      if (child.isNamed() && !child.is('comment')) return alwaysExits(child);
-    }
-    return false;
+const exitStatement: Rule = {
+  any: [
+    { kind: 'return_statement' },
+    { kind: 'throw_statement' },
+    { kind: 'break_statement' },
+    { kind: 'continue_statement' },
+  ],
+};
+
+/**
+ * Matches `if (cond) return;` or `if (cond) { ...; return; }` with no `else`,
+ * i.e. statements after it only run when `cond` is falsy.
+ */
+const earlyExitRule: Rule = {
+  kind: 'if_statement',
+  not: { has: { field: 'alternative', kind: 'else_clause' } },
+  has: {
+    field: 'consequence',
+    any: [
+      exitStatement,
+      {
+        kind: 'statement_block',
+        // the last statement (ignoring comments) exits
+        has: {
+          ...exitStatement,
+          nthChild: {
+            position: 1,
+            reverse: true,
+            ofRule: { not: { kind: 'comment' } },
+          },
+        },
+      },
+    ],
+  },
+};
+
+interface EarlyExit {
+  /** End offset of the `if` statement */
+  end: number;
+  condition: SgNode;
+}
+
+const earlyExitCache = new WeakMap<SgRoot, Map<number, EarlyExit[]>>();
+
+/**
+ * Returns the early exits in the file containing `node`, keyed by the id of
+ * the block containing them.
+ */
+function earlyExitsOf(node: SgNode): Map<number, EarlyExit[]> {
+  const root = node.getRoot();
+  let exits = earlyExitCache.get(root);
+  if (exits) return exits;
+  exits = new Map();
+  for (const statement of root.root().findAll({ rule: earlyExitRule })) {
+    const block = statement.parent();
+    const condition = statement.field('condition');
+    if (!block || !condition) continue;
+    const exit = { end: statement.range().end.index, condition };
+    const blockExits = exits.get(block.id());
+    if (blockExits) blockExits.push(exit);
+    else exits.set(block.id(), [exit]);
   }
-  return (
-    statement.is('return_statement') ||
-    statement.is('throw_statement') ||
-    statement.is('break_statement') ||
-    statement.is('continue_statement')
-  );
+  earlyExitCache.set(root, exits);
+  return exits;
 }
 
 /**
@@ -142,6 +189,7 @@ function isGuardedBy(
   node: SgNode,
   isGuard: (condition: SgNode, state: boolean) => boolean,
 ): boolean {
+  const earlyExits = earlyExitsOf(node);
   let child = node;
   for (const ancestor of node.ancestors()) {
     // if (guard) { node }
@@ -162,20 +210,11 @@ function isGuardedBy(
       if (left && isGuard(left, true)) return true;
     }
     // if (!guard) return; node
-    if (
-      ancestor.is('statement_block') ||
-      ancestor.is('program') ||
-      ancestor.is('switch_case')
-    ) {
-      for (const prev of child.prevAll()) {
-        if (
-          prev.is('if_statement') &&
-          !prev.field('alternative') &&
-          alwaysExits(prev.field('consequence'))
-        ) {
-          const condition = prev.field('condition');
-          if (condition && isGuard(condition, false)) return true;
-        }
+    const blockExits = earlyExits.get(ancestor.id());
+    if (blockExits) {
+      const start = child.range().start.index;
+      for (const { end, condition } of blockExits) {
+        if (end <= start && isGuard(condition, false)) return true;
       }
     }
     child = ancestor;
