@@ -353,6 +353,76 @@ const guardCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['fetch', 'globalthis'],
   },
   {
+    name: 'an early exit on a negated `in` guard',
+    code: 'if (!("fetch" in globalThis)) throw 0; fetch("/x");',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on a negated member access guard in a block',
+    code: 'if (!globalThis.fetch) { throw 0; } fetch("/x");',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on a typeof undefined check',
+    code: 'if (typeof globalThis.fetch === "undefined") throw 0; fetch("/x");',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on a typeof not function check',
+    code: 'if (typeof globalThis.fetch !== "function") throw 0; fetch("/x");',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on negated guards combined with ||',
+    code: 'if (a || !globalThis.fetch) throw 0; fetch("/x");',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early continue in a loop',
+    code: 'for (;;) { if (!globalThis.fetch) continue; fetch("/x"); }',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early return in a nested block',
+    code: 'function f() { if (!globalThis.fetch) return; if (a) { fetch("/x"); } }',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early break in a switch case',
+    code: 'switch (a) { case 1: if (!globalThis.fetch) break; fetch("/x"); }',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on a non-negated guard',
+    code: 'if (globalThis.fetch) throw 0; fetch("/x");',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
+    name: 'an early exit on negated guards combined with &&',
+    code: 'if (a && !globalThis.fetch) throw 0; fetch("/x");',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
+    name: 'a negated guard that does not always exit',
+    code: 'if (!globalThis.fetch) { if (a) throw 0; } fetch("/x");',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
+    name: 'a negated guard with an else branch',
+    code: 'if (!globalThis.fetch) throw 0; else {} fetch("/x");',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
+    name: 'a usage before an early exit',
+    code: 'fetch("/x"); if (!globalThis.fetch) throw 0;',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
+    name: 'an early exit in an inner block',
+    code: 'if (a) { if (!globalThis.fetch) throw 0; } fetch("/x");',
+    expected: ['fetch', 'globalthis'],
+  },
+  {
     name: 'a guard on a non-global object',
     code: 'if (a.fetch) { fetch("/x"); }',
     expected: ['fetch'],
@@ -557,6 +627,46 @@ const typedGuardCases: Array<{
   {
     name: 'a typeof member expression compared to another type',
     code: 'const s = "x"; if (typeof s.replaceAll === "string") { s.replaceAll("a", "b"); }',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'a negated check of a member of an unguarded member',
+    code: 'if (!navigator.connection.saveData) {}',
+    expected: ['navigator', 'network-information'],
+  },
+  {
+    name: 'a check of a member of an unguarded member',
+    code: 'if (navigator.connection.saveData) {}',
+    expected: ['navigator', 'network-information'],
+  },
+  {
+    name: 'an early exit on a negated member expression guard',
+    code: 'const s = "x"; if (!s.replaceAll) throw 0; s.replaceAll("a", "b");',
+    expected: ['let-const'],
+  },
+  {
+    name: 'an early exit on a typeof undefined member expression check',
+    code: 'const s = "x"; if (typeof s.replaceAll === "undefined") throw 0; s.replaceAll("a", "b");',
+    expected: ['let-const'],
+  },
+  {
+    name: 'an early exit on a negated prototype member expression guard',
+    code: 'const s = "x"; if (!String.prototype.replaceAll) throw 0; s.replaceAll("a", "b");',
+    expected: ['let-const', 'strings'],
+  },
+  {
+    name: 'an early exit on negated member expression guards combined with ||',
+    code: 'const s = "x"; if (!s.at || !s.replaceAll) throw 0; s.replaceAll("a", "b"); s.at(0);',
+    expected: ['let-const'],
+  },
+  {
+    name: 'an early exit on a non-negated member expression guard',
+    code: 'const s = "x"; if (s.replaceAll) throw 0; s.replaceAll("a", "b");',
+    expected: ['let-const', 'string-replaceall'],
+  },
+  {
+    name: 'an early exit on a negated guard for a different member',
+    code: 'const s = "x"; if (!s.at) throw 0; s.replaceAll("a", "b");',
     expected: ['let-const', 'string-replaceall'],
   },
   {
