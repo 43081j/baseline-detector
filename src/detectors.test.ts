@@ -288,6 +288,56 @@ const guardCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['globalthis'],
   },
   {
+    name: 'a typeof function guard on a global',
+    code: 'if (typeof fetch === "function") { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof not undefined guard on a global',
+    code: 'if (typeof fetch !== "undefined") { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a reversed typeof guard on a global',
+    code: 'if ("undefined" !== typeof fetch) { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof guard on a global on the left of &&',
+    code: 'typeof fetch !== "undefined" && fetch("/x");',
+    expected: [],
+  },
+  {
+    name: 'an early exit on a typeof undefined check on a global',
+    code: 'if (typeof fetch === "undefined") throw 0; fetch("/x");',
+    expected: [],
+  },
+  {
+    name: 'a typeof undefined check on a global',
+    code: 'if (typeof fetch === "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a negated typeof guard on a global',
+    code: 'if (!(typeof fetch === "function")) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a global compared to another type',
+    code: 'if (typeof fetch === "string") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a different global',
+    code: 'if (typeof other !== "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a member of a global',
+    code: 'if (typeof fetch.x !== "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
     name: 'a window guard',
     code: 'if (window.fetch) { fetch("/x"); }',
     expected: [],

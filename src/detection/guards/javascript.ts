@@ -13,12 +13,19 @@ const guardRule: Rule = {
     { pattern: 'Object.hasOwn($TARGET, $NAME)' },
     { pattern: 'Object.prototype.hasOwnProperty.apply($TARGET, [$NAME])' },
     { pattern: 'Object.prototype.hasOwnProperty.call($TARGET, $NAME)' },
+    // the operand of `typeof`, i.e. the global accessed directly
+    {
+      kind: 'identifier',
+      pattern: '$GLOBALTARGET',
+      inside: { kind: 'unary_expression', pattern: 'typeof $_' },
+    },
   ],
 };
 
 const isGuardRule = (name: string): NapiConfig => ({
   rule: guardRule,
   constraints: {
+    GLOBALTARGET: { regex: `^${name}$` },
     TARGET: { kind: 'identifier', regex: GLOBAL_OBJECTS },
     NAME: {
       any: [
@@ -271,6 +278,8 @@ export function isGuarded(
 ): boolean {
   // e.g. `if ('fetch' in globalThis) { fetch() }`
   if (node.is('identifier')) {
+    // `typeof fetch` is a guard check
+    if (typeofExpressionOf(node)) return true;
     const rule = isGuardRule(node.text());
     // if the condition checks a guard for this name, it is guarded
     return isGuardedBy(node, (condition, state) =>
