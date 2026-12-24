@@ -85,6 +85,14 @@ function typeofExpressionOf(node: SgNode): SgNode | undefined {
   return undefined;
 }
 
+/** Matches a string or a template string without substitutions. */
+const stringLiteral: NapiConfig = {
+  rule: {
+    any: [{ kind: 'string' }, { kind: 'template_string' }],
+    not: { has: { kind: 'template_substitution' } },
+  },
+};
+
 /**
  * Returns the node that checks `node` exists and the state it must have,
  * e.g. `typeof str.endsWith === 'function'` must be true and
@@ -98,12 +106,18 @@ function existenceCheckOf(
   const comparison = unary.parent();
   if (!comparison?.is('binary_expression')) return undefined;
   const operator = comparison.field('operator')?.text();
+  const left = comparison.field('left');
+  const typeofOnLeft = left?.id() === unary.id();
+  const other = typeofOnLeft ? comparison.field('right') : left;
+  if (!other?.matches(stringLiteral)) return undefined;
+  const type = other.find({ rule: { kind: 'string_fragment' } })?.text();
+  // `typeof X < 'u'`
+  if (operator === '<' || operator === '>') {
+    if (type !== 'u') return undefined;
+    return { check: comparison, state: (operator === '<') === typeofOnLeft };
+  }
   const equal = operator === '===' || operator === '==';
   if (!equal && operator !== '!==' && operator !== '!=') return undefined;
-  const left = comparison.field('left');
-  const other = left?.id() === unary.id() ? comparison.field('right') : left;
-  if (!other?.is('string')) return undefined;
-  const type = other.find({ rule: { kind: 'string_fragment' } })?.text();
   if (type === 'function') return { check: comparison, state: equal };
   if (type === 'undefined') return { check: comparison, state: !equal };
   return undefined;
