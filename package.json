@@ -58,8 +58,8 @@
     "web-features": "^3.48.0"
   },
   "dependencies": {
-    "@ast-grep/napi": "^0.51.3",
-    "ignore": "^7.0.17",
+    "@ast-grep/napi": "^0.51.4",
+    "ignore": "^7.0.18",
     "tinyglobby": "^0.2.17"
   },
   "peerDependencies": {
