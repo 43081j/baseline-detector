@@ -288,6 +288,111 @@ const guardCases: Array<{ name: string; code: string; expected: string[] }> = [
     expected: ['globalthis'],
   },
   {
+    name: 'a typeof function guard on a global',
+    code: 'if (typeof fetch === "function") { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof not undefined guard on a global',
+    code: 'if (typeof fetch !== "undefined") { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a reversed typeof guard on a global',
+    code: 'if ("undefined" !== typeof fetch) { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof guard on a global on the left of &&',
+    code: 'typeof fetch !== "undefined" && fetch("/x");',
+    expected: [],
+  },
+  {
+    name: 'an early exit on a typeof undefined check on a global',
+    code: 'if (typeof fetch === "undefined") throw 0; fetch("/x");',
+    expected: [],
+  },
+  {
+    name: 'a typeof undefined check on a global',
+    code: 'if (typeof fetch === "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a negated typeof guard on a global',
+    code: 'if (!(typeof fetch === "function")) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a global compared to another type',
+    code: 'if (typeof fetch === "string") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a different global',
+    code: 'if (typeof other !== "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof guard on a member of a global',
+    code: 'if (typeof fetch.x !== "undefined") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof less than "u" guard',
+    code: 'if (typeof fetch < "u") { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof less than template "u" guard',
+    code: 'if (typeof fetch < `u`) { fetch("/x"); }',
+    expected: ['template-literals'],
+  },
+  {
+    name: 'a reversed typeof less than "u" guard',
+    code: 'if ("u" > typeof fetch) { fetch("/x"); }',
+    expected: [],
+  },
+  {
+    name: 'a typeof less than "u" guard on globalThis',
+    code: 'if (typeof globalThis.fetch < "u") { fetch("/x"); }',
+    expected: ['globalthis'],
+  },
+  {
+    name: 'an early exit on a typeof greater than "u" check',
+    code: 'if (typeof fetch > "u") throw 0; fetch("/x");',
+    expected: [],
+  },
+  {
+    name: 'a template string typeof function guard',
+    code: 'if (typeof fetch === `function`) { fetch("/x"); }',
+    expected: ['template-literals'],
+  },
+  {
+    name: 'a typeof greater than "u" check',
+    code: 'if (typeof fetch > "u") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a reversed typeof greater than "u" check',
+    code: 'if ("u" < typeof fetch) { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof less than another string',
+    code: 'if (typeof fetch < "t") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof less than or equal to "u" check',
+    code: 'if (typeof fetch <= "u") { fetch("/x"); }',
+    expected: ['fetch'],
+  },
+  {
+    name: 'a typeof less than a template string with a substitution',
+    code: 'if (typeof fetch < `u${a}`) { fetch("/x"); }',
+    expected: ['fetch', 'template-literals'],
+  },
+  {
     name: 'a window guard',
     code: 'if (window.fetch) { fetch("/x"); }',
     expected: [],

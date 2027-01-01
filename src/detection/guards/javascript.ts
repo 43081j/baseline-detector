@@ -13,12 +13,19 @@ const guardRule: Rule = {
     { pattern: 'Object.hasOwn($TARGET, $NAME)' },
     { pattern: 'Object.prototype.hasOwnProperty.apply($TARGET, [$NAME])' },
     { pattern: 'Object.prototype.hasOwnProperty.call($TARGET, $NAME)' },
+    // the operand of `typeof`, i.e. the global accessed directly
+    {
+      kind: 'identifier',
+      pattern: '$GLOBALTARGET',
+      inside: { kind: 'unary_expression', pattern: 'typeof $_' },
+    },
   ],
 };
 
 const isGuardRule = (name: string): NapiConfig => ({
   rule: guardRule,
   constraints: {
+    GLOBALTARGET: { regex: `^${name}$` },
     TARGET: { kind: 'identifier', regex: GLOBAL_OBJECTS },
     NAME: {
       any: [
@@ -78,6 +85,14 @@ function typeofExpressionOf(node: SgNode): SgNode | undefined {
   return undefined;
 }
 
+/** Matches a string or a template string without substitutions. */
+const stringLiteral: NapiConfig = {
+  rule: {
+    any: [{ kind: 'string' }, { kind: 'template_string' }],
+    not: { has: { kind: 'template_substitution' } },
+  },
+};
+
 /**
  * Returns the node that checks `node` exists and the state it must have,
  * e.g. `typeof str.endsWith === 'function'` must be true and
@@ -91,12 +106,18 @@ function existenceCheckOf(
   const comparison = unary.parent();
   if (!comparison?.is('binary_expression')) return undefined;
   const operator = comparison.field('operator')?.text();
+  const left = comparison.field('left');
+  const typeofOnLeft = left?.id() === unary.id();
+  const other = typeofOnLeft ? comparison.field('right') : left;
+  if (!other?.matches(stringLiteral)) return undefined;
+  const type = other.find({ rule: { kind: 'string_fragment' } })?.text();
+  // `typeof X < 'u'`
+  if (operator === '<' || operator === '>') {
+    if (type !== 'u') return undefined;
+    return { check: comparison, state: (operator === '<') === typeofOnLeft };
+  }
   const equal = operator === '===' || operator === '==';
   if (!equal && operator !== '!==' && operator !== '!=') return undefined;
-  const left = comparison.field('left');
-  const other = left?.id() === unary.id() ? comparison.field('right') : left;
-  if (!other?.is('string')) return undefined;
-  const type = other.find({ rule: { kind: 'string_fragment' } })?.text();
   if (type === 'function') return { check: comparison, state: equal };
   if (type === 'undefined') return { check: comparison, state: !equal };
   return undefined;
@@ -271,6 +292,8 @@ export function isGuarded(
 ): boolean {
   // e.g. `if ('fetch' in globalThis) { fetch() }`
   if (node.is('identifier')) {
+    // `typeof fetch` is a guard check
+    if (typeofExpressionOf(node)) return true;
     const rule = isGuardRule(node.text());
     // if the condition checks a guard for this name, it is guarded
     return isGuardedBy(node, (condition, state) =>
