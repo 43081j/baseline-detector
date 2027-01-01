@@ -927,7 +927,7 @@ describe('detectBaseline*ForTSConfigTarget', () => {
     ['es2021', 'high', [], 2020],
     ['es2022', 'high', [], 2023],
     ['es2025', 'high', [], 2023],
-    ['esnext', false, ['explicit-resource-management'], null],
+    ['esnext', 'low', ['explicit-resource-management'], 2026],
   ])(
     'maps %s to status %s, reasons %j, year %s',
     (target, status, reasons, year) => {
@@ -943,7 +943,7 @@ describe('detectBaseline*ForTSConfigTarget', () => {
 describe('detectTSConfigTargetForBaseline*', () => {
   it.each<['high' | 'low', string]>([
     ['high', 'es2025'],
-    ['low', 'es2025'],
+    ['low', 'esnext'],
   ])('maps status %s to %s', (status, target) => {
     expect(detectTSConfigTargetForBaselineStatus(status)).toBe(target);
   });
@@ -955,7 +955,9 @@ describe('detectTSConfigTargetForBaseline*', () => {
     [2020, 'es2021'],
     [2022, 'es2021'],
     [2023, 'es2025'],
-    [2030, 'es2025'],
+    [2025, 'es2025'],
+    [2026, 'esnext'],
+    [2030, 'esnext'],
   ])('maps year %i to %s', (year, target) => {
     expect(detectTSConfigTargetForBaselineYear(year)).toBe(target);
   });
